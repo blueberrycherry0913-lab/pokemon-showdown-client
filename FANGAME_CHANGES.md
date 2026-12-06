@@ -27,9 +27,9 @@ Keep the **Current state** section below up to date as well.
 
 ## Current state
 
-- Fork is stock Smogon. No custom UI, data, or sprites yet.
-- Local clone is a fresh clone (2026-12-05) with `core.autocrlf=false`. There are no custom local files: no Air/Cosmic type icons, no autologin pages, and the default client config.
-- **Heads-up for the first data change:** stock `build-tools/build-indexes` (line ~17) clones **Smogon's** server (`github.com/smogon/pokemon-showdown`) into `caches/pokemon-showdown` to build teambuilder data, not our fork. That's fine while the fork equals Smogon. Once the server fork changes species, moves, or learnsets, point it at the fork (or the local server), and log that change.
+- No custom game UI, data, or sprites yet. The only changes so far are local-testing tooling (auto-login, login relay, connection fix) and the data source below.
+- Local clone is a fresh clone (2026-12-05) with `core.autocrlf=false`. The only custom local (gitignored) file is `config/testclient-key.js`.
+- **Client data source = our server fork on GitHub** (`blueberrycherry0913-lab/pokemon-showdown`, `master`). `node build full` syncs `caches/pokemon-showdown` to it and builds the teambuilder/tooltip data from it, so **server data changes only show in the client after they're pushed**. This is the user's deliberate choice: it forces changes to be pushed and documented.
 
 - **Test page in use: `testclient-new.html`** (Smogon's new Preact client; the user picked it over `testclient-old.html`). There's no plain `testclient.html` anymore: Smogon split it into `-old`/`-new` in 2026-05.
 - Auto-login for local testing: `autologin.html#<profile>` → `testclient-new.html` hook → credentials in the gitignored `config/testclient-key.js` (`SHOWDOWN_AUTO_LOGINS`, profiles `porygon`/`rotom`). Launch it with the Desktop bats (see the server log). The client must be served by `build-tools/fangame-dev-server.js` (not `http-server`), because login goes through its relay.
@@ -37,6 +37,18 @@ Keep the **Current state** section below up to date as well.
 ---
 
 ## Log
+
+### 2026-12-05 — Build client data from our server fork (GitHub), not Smogon
+**Why:** the teambuilder, tooltips and dex data must reflect the fan game's server, not stock Smogon. The user chose the GitHub fork over the local server folder so that a change only reaches the client once it's pushed, which keeps everything pushed and documented. This matches the pre-reset setup.
+**What changed:** `build-tools/build-indexes` now uses `SERVER_REPO = https://github.com/blueberrycherry0913-lab/pokemon-showdown.git`. On every `node build full` (unless `--no-update`), it points the cache's `origin` at the fork, then runs `git fetch origin master` + `git reset --hard origin/master`. Before, it ran a plain `git pull` from Smogon.
+- **Fixes an existing cache automatically:** an old cache cloned from Smogon is repointed on its own, with no manual wipe needed.
+- **Survives force-pushes**, which a plain `git pull` wouldn't, as happened in the reset.
+- The cache is disposable: never edit `caches/pokemon-showdown` by hand.
+**Files:** `build-tools/build-indexes` (top of file, ~lines 11–35).
+**Both teambuilders?:** both read the same generated `data/*.js`, so both get it.
+**Server counterpart:** server log, same date (launcher now warns about unpushed changes).
+**How to verify:** run `node build full` and look for the line "Syncing data from https://github.com/blueberrycherry0913-lab/pokemon-showdown.git". Also, `git -C caches/pokemon-showdown log -1` should equal the fork's `origin/master` (verified: `1f8cd1295`, auto-repointed from the old Smogon cache).
+**Notes / gotchas:** other build steps that read `caches/pokemon-showdown` (e.g. `build-commands`) now use fork data too.
 
 ### 2026-12-05 — Fix auto-login ("Wrong password"): local login relay
 **Why:** the auto-login from the entry below always failed with "Wrong password" / "Error logging in", even with correct passwords.

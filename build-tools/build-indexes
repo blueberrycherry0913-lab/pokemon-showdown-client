@@ -8,21 +8,33 @@ process.chdir(__dirname + '/..');
 
 fs.mkdirSync('play.pokemonshowdown.com/data', { recursive: true });
 
+// Fan-game (FANGAME_CHANGES.md, 2026-12-05): client data is built from OUR server fork on GitHub,
+// not Smogon's, so the teambuilder/tooltips only show server changes that have been pushed.
+const SERVER_REPO = 'https://github.com/blueberrycherry0913-lab/pokemon-showdown.git';
+
 const noUpdate = process.argv.includes('--no-update');
 if (!fs.existsSync('caches/pokemon-showdown')) {
 	if (noUpdate) {
 		console.error('Missing caches/pokemon-showdown. Check out the server before using --no-update.');
 		process.exit(1);
 	}
-	child_process.execSync('git clone https://github.com/smogon/pokemon-showdown.git', {
+	fs.mkdirSync('caches', { recursive: true });
+	child_process.execSync(`git clone ${SERVER_REPO}`, {
 		cwd: 'caches',
 	});
 }
 
 process.stdout.write(
-	noUpdate ? "Building data from existing server checkout... " : "Syncing data from Git repository... "
+	noUpdate ? "Building data from existing server checkout... " : `Syncing data from ${SERVER_REPO}... `
 );
-if (!noUpdate) child_process.execSync('git pull', { cwd: 'caches/pokemon-showdown' });
+if (!noUpdate) {
+	// The cache is a disposable copy: always make it exactly match the fork's master. This also
+	// repoints an older cache cloned from Smogon, and survives force-pushes (a plain `git pull` wouldn't).
+	const cacheGit = { cwd: 'caches/pokemon-showdown', stdio: ['ignore', 'ignore', 'inherit'] };
+	child_process.execSync(`git remote set-url origin ${SERVER_REPO}`, cacheGit);
+	child_process.execSync('git fetch origin master', cacheGit);
+	child_process.execSync('git reset --hard origin/master', cacheGit);
+}
 child_process.execSync('npm run build', { cwd: 'caches/pokemon-showdown' });
 console.log("DONE");
 

@@ -164,6 +164,8 @@ export class BattleTooltips {
 	static isLocked = false;
 	static isPressed = false;
 	static outsideClickListenerAdded = false;
+	/** fan game: Alt held = the Pokemon tooltip shows its actual (modified) stats */
+	static altHeld = false;
 	static allowsTouchScroll(elem: HTMLElement | null) {
 		return elem && (elem.tagName === 'DIV' || elem.tagName === 'SPAN');
 	}
@@ -226,6 +228,22 @@ export class BattleTooltips {
 		$elem.on(`${pressEvent}.battleTooltips`, '.has-tooltip', this.holdLockTooltipEvent);
 		$elem.on('blur.battleTooltips', '.has-tooltip', BattleTooltips.unshowTooltip);
 		$elem.on('mouseup.battleTooltips', '.has-tooltip', BattleTooltips.unshowTooltip);
+
+		// Alt toggles the actual-stats view of Pokemon tooltips (fan game battles). Namespaced so
+		// re-attaching on a new battle replaces the old handler.
+		$(document).off('keydown.alttooltip keyup.alttooltip').on('keydown.alttooltip keyup.alttooltip', e => {
+			if (e.key !== 'Alt') return;
+			e.preventDefault(); // stop Windows from focusing the menu bar
+			const nowHeld = e.type === 'keydown';
+			if (BattleTooltips.altHeld === nowHeld) return;
+			BattleTooltips.altHeld = nowHeld;
+			// re-render the open tooltip in place (no mouse movement needed)
+			const parent = BattleTooltips.parentElem;
+			if (parent && !BattleTooltips.isLocked) {
+				BattleTooltips.hideTooltip();
+				this.showTooltip(parent);
+			}
+		});
 
 		$elem.on('touchstart.battleTooltips', '.has-tooltip', e => {
 			if (!BattleTooltips.allowsTouchScroll(e.currentTarget)) e.preventDefault();
@@ -1181,6 +1199,15 @@ export class BattleTooltips {
 		}
 		if (statStagesOnly) return stats;
 
+		// fan game: Poison / Toxic lower Defense and Sp. Def (the server applies the same factors)
+		const fanStatus = this.fangameStatusMods(pokemon.status);
+		if (fanStatus) {
+			for (const statName of ['def', 'spd'] as const) {
+				const modifier = Math.floor(fanStatus.factor * 4096);
+				stats[statName] = Math.floor((Math.floor(stats[statName] * modifier) + 2047) / 4096);
+			}
+		}
+
 		const ability = toID(
 			clientPokemon?.effectiveAbility(serverPokemon) ?? (serverPokemon.ability || serverPokemon.baseAbility)
 		);
@@ -1537,7 +1564,27 @@ export class BattleTooltips {
 		return stats;
 	}
 
+	/** fan game status effects on stats: Poison x0.9, Toxic x0.75 on Def and Sp. Def */
+	fangameStatusMods(status: string | undefined) {
+		if (this.battle.dex.modid !== 'fangame') return null;
+		if (status === 'psn') return { name: 'Poisoned', percent: -10, factor: 0.9 };
+		if (status === 'tox') return { name: 'Toxic', percent: -25, factor: 0.75 };
+		return null;
+	}
+
+	/** Alt view only (fan game): why the stats changed, e.g. "Def & SpD −10% (Poisoned)" */
+	fangameStatNotes(clientPokemon: Pokemon | null) {
+		if (!BattleTooltips.altHeld || !clientPokemon) return '';
+		const mods = this.fangameStatusMods(clientPokemon.status);
+		if (!mods) return '';
+		return `<p><small>Def &amp; SpD <strong class="stat-lowered">${mods.percent}%</strong> (${mods.name})</small></p>`;
+	}
+
 	renderStats(clientPokemon: Pokemon | null, serverPokemon?: ServerPokemon | null, short?: boolean) {
+		return this.renderStatsInner(clientPokemon, serverPokemon, short) + this.fangameStatNotes(clientPokemon);
+	}
+
+	renderStatsInner(clientPokemon: Pokemon | null, serverPokemon?: ServerPokemon | null, short?: boolean) {
 		const isTransformed = clientPokemon?.volatiles.transform;
 		if (!serverPokemon || isTransformed) {
 			if (!clientPokemon) throw new Error('Must pass either clientPokemon or serverPokemon');
@@ -1582,6 +1629,10 @@ export class BattleTooltips {
 
 			if (!hasModifiedStat) return buf;
 
+			if (this.battle.dex.modid === 'fangame' && !BattleTooltips.altHeld) {
+				// fan game: base stats by default, the actual (modified) stats while Alt is held
+				return buf + '<p><small class="gray">(Hold Alt to see current stats)</small></p>';
+			}
 			buf += `<p><small>${TL`(After stat modifiers:)`}</small></p>`;
 			buf += '<p>';
 		}

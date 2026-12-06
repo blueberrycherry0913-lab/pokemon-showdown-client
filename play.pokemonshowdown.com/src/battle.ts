@@ -1727,6 +1727,25 @@ export class Battle {
 		this.scene.animReset(pokemon);
 	}
 
+	/**
+	 * Fan game status explainer chip: a small colored, indented line in the battle log under the
+	 * "was poisoned" message saying how the status works (the same idea as the archived build's chips).
+	 */
+	addFangameStatusChip(status: string) {
+		if (this.dex.modid !== 'fangame') return;
+		// [color (matches the stat-bar badge), name, what it does]
+		const info: { [status: string]: [string, string, string] } = {
+			psn: ['#A4009A', 'Poisoned', '5% HP/turn • −10% Def & SpD'],
+			tox: ['#A4009A', 'Toxic', '15% HP/turn • −25% Def & SpD'],
+		};
+		const entry = info[status];
+		if (!entry || !this.scene.log.addDiv) return;
+		const [color, name, desc] = entry;
+		this.scene.log.addDiv('battle-history',
+			`<div style="font-size:11px;padding:2px 0 2px 8px;margin:1px 0 3px;border-left:3px solid ${color};` +
+			`background:${color}22"><b style="color:${color}">${name}</b> — ${desc}</div>`);
+	}
+
 	activateAbility(pokemon: Pokemon | null, effectOrName: Dex.Effect | string, isNotBase?: boolean) {
 		if (!pokemon || !effectOrName) return;
 		if (typeof effectOrName !== 'string') {
@@ -2265,6 +2284,7 @@ export class Battle {
 				break;
 			}
 			this.log(args, kwArgs);
+			this.addFangameStatusChip(args[2]);
 			break;
 		}
 		case '-curestatus': {

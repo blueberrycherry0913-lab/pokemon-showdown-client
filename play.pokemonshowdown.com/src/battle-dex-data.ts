@@ -54,9 +54,14 @@ export const FANGAME_FORMAT_BASES: { [id: string]: string } = {
 export const FANGAME_TYPES = ['Cosmic', 'Earth'];
 /** Types that still exist in battle but are hidden from the fan game's type chart view (merged into Earth) */
 export const FANGAME_HIDDEN_TYPES = ['Rock', 'Ground'];
+/** Types renamed in the fan game (display only): internal name -> new name */
+export const FANGAME_TYPE_RENAMES: { [type: string]: string } = {
+	Psychic: 'Mind', Flying: 'Air', Normal: 'Beast', Fighting: 'Chi',
+};
 /** URL of a type's flat 32x14 label image */
 export function typeIconSrc(type: string) {
 	if (FANGAME_TYPES.includes(type)) return `fangame/types/${type}.png`;
+	if (FANGAME_TYPE_RENAMES[type]) return `fangame/types/${FANGAME_TYPE_RENAMES[type]}.png`;
 	return `${Dex.resourcePrefix}sprites/types/${type}.png`;
 }
 /** IVs the format's stat calculation uses: the fan game's formats have 0 IVs instead of 31 */

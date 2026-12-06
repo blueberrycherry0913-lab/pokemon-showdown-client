@@ -69,7 +69,7 @@ export class TeamEditorState extends PSModel {
 	readonly = false;
 	fetching = false;
 	handleParentKeyDown?: (ev: KeyboardEvent) => boolean | void;
-	/** Fan game: called when a different Pokemon is selected (opens the Ability-Dex panel) */
+	/** Fan game: called when a different Pokemon is selected (opens the Pokedex panel) */
 	onSelectPokemon?: (species: string, dex: ModdedDex) => void;
 	private lastSelectedPokemon = '';
 	private userSetsCache: Record<ID, { [species: string]: { [setName: string]: Dex.PokemonSet } }> = {};
@@ -447,7 +447,7 @@ export class TeamEditorState extends PSModel {
 		return !!(this.gen > 1 && !this.format.isLetsGo || set.item);
 	}
 	showAbility(set: Dex.PokemonSet) {
-		// Fan game: the Ability box is removed (Pokemon can have many abilities; see the Ability-Dex panel).
+		// Fan game: the Ability box is removed (Pokemon can have many abilities; see the Pokedex panel).
 		// Was: !!(this.gen > 2 && !this.format.isLetsGo || set.ability)
 		return false;
 	}
@@ -2955,7 +2955,7 @@ class TeamEditorForm extends preact.Component<{
 						<td rowSpan={2} class="set-stats"></td>
 					</tr>
 					<tr>
-						{/* Fan game: no Ability box (abilities are shown in the Ability-Dex panel) */}
+						{/* Fan game: no Ability box (abilities are shown in the Pokedex panel) */}
 						<td colSpan={2} class="set-item"></td>
 					</tr>
 				</table>
@@ -3059,7 +3059,7 @@ class TeamEditorForm extends preact.Component<{
 					</td>
 				</tr>
 				<tr>
-					{/* Fan game: no Ability box; a Pokemon's abilities are shown in the Ability-Dex panel */}
+					{/* Fan game: no Ability box; a Pokemon's abilities are shown in the Pokedex panel */}
 					<td colSpan={2} class="set-item"><div class="border-collapse">
 						{editor.showItem(set) && <>
 							{set.item && <PSIcon item={set.item} />}

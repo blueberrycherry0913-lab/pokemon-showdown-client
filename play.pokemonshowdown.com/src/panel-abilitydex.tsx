@@ -1,9 +1,10 @@
 /**
- * Ability-Dex Panel (fan game, 12/05/26)
+ * Pokedex Panel (fan game, 12/05/26; started as the "Ability-Dex")
  *
- * A right-side panel that lists every ability the Pokemon selected in the
- * teambuilder has. In the fan game, Pokemon can have many abilities active at
- * once, so the teambuilder shows them here instead of making you pick one.
+ * A right-side panel for the Pokemon selected in the teambuilder: animated sprite,
+ * base stats (with a Compare toggle against the official stats) and every ability.
+ * In the fan game, Pokemon can have many abilities active at once, so the
+ * teambuilder shows them here instead of making you pick one.
  *
  * The teambuilder (panel-teambuilder-team.tsx) calls `AbilityDexRoom.showPokemon()`
  * whenever a different Pokemon is selected; that also brings this panel to the
@@ -19,6 +20,8 @@ import { Dex, type ID, type ModdedDex } from "./battle-dex";
 export class AbilityDexRoom extends PSRoom {
 	override readonly classType: string = 'abilitydex';
 	species = '';
+	/** show how each base stat differs from the official one instead of the stat itself */
+	compare = false;
 	/** mod of the team's format (e.g. 'champions'), so abilities come from the right data */
 	mod = '';
 	// eslint-disable-next-line no-useless-constructor
@@ -27,7 +30,7 @@ export class AbilityDexRoom extends PSRoom {
 	}
 
 	/**
-	 * Show `species` (from the team's `dex`) in the Ability-Dex, creating the
+	 * Show `species` (from the team's `dex`) in the Pokedex, creating the
 	 * panel if needed. When two panels are showing, it becomes the visible
 	 * right panel, without taking keyboard focus away from the teambuilder.
 	 */
@@ -53,13 +56,54 @@ const LIST_STYLE = 'list-style:none;margin:0;padding:0;display:grid;' +
 const CARD_STYLE = 'padding:12px 16px;border:1px solid #888;border-radius:8px;' +
 	'background:rgba(127,127,127,0.15);box-shadow:0 1px 3px rgba(0,0,0,0.3)';
 
+const STAT_ROWS: [Dex.StatName, string][] = [
+	['hp', 'HP'], ['atk', 'Atk'], ['def', 'Def'], ['spa', 'SpA'], ['spd', 'SpD'], ['spe', 'Spe'],
+];
+const BST_STYLE = 'display:flex;align-items:center;gap:10px;margin-top:10px;padding-top:8px;' +
+	'border-top:1px solid #888;font-size:16pt';
+const BOX_STYLE = 'padding:14px 18px;border:1px solid #888;border-radius:8px;' +
+	'background:rgba(127,127,127,0.15);box-shadow:0 1px 3px rgba(0,0,0,0.3)';
+
+/** Same hue scale as the teambuilder's stat bars: hsl hue 0 (red) to 180 (cyan) */
+function statBarColor(stat: number) {
+	return `hsl(${Math.min(Math.floor(stat * 180 / 255), 180)},85%,45%)`;
+}
+
+/**
+ * Colour for how much a stat changed, on that same hue scale:
+ * -30 or worse dark red, -20 red, -10 orange, -5 yellow, 0 to +5 green, +30 or more cyan.
+ */
+function changeColor(change: number) {
+	const points: [number, number][] = [[-20, 0], [-10, 30], [-5, 60], [0, 120], [5, 120], [30, 180]];
+	let hue = 180;
+	if (change <= points[0][0]) {
+		hue = 0;
+	} else {
+		for (let i = 1; i < points.length; i++) {
+			const [x0, h0] = points[i - 1];
+			const [x1, h1] = points[i];
+			if (change <= x1) {
+				hue = h0 + (h1 - h0) * (change - x0) / (x1 - x0);
+				break;
+			}
+		}
+	}
+	// past -20 the red keeps getting darker, fully dark at -30
+	const light = change >= -20 ? 52 : change <= -30 ? 32 : 32 + (change + 30) * 2;
+	return `hsl(${Math.round(hue)},85%,${light}%)`;
+}
+
+function signed(n: number) {
+	return n > 0 ? `+${n}` : `${n}`;
+}
+
 class AbilityDexPanel extends PSRoomPanel<AbilityDexRoom> {
 	static readonly id = 'abilitydex';
 	static readonly routes = ['abilitydex'];
 	static readonly Model = AbilityDexRoom;
 	static readonly location = 'right';
 	static readonly icon = <i class="fa fa-book" aria-hidden></i>;
-	static readonly title = 'Ability-Dex';
+	static readonly title = 'Pokédex';
 
 	renderAbilities() {
 		const room = this.props.room;
@@ -93,9 +137,18 @@ class AbilityDexPanel extends PSRoomPanel<AbilityDexRoom> {
 
 		return <>
 			<h2 class="ability-dex-species" style="font-size:24pt">
-				<span class="picon" style={Dex.getPokemonIcon(species.name) + ';display:inline-block;vertical-align:middle'}></span> {}
-				{species.name}
+				{species.name} {}
+				<span style="vertical-align:middle">
+					{species.types.map(type => <img
+						src={Dex.resourcePrefix + `sprites/types/${type}.png`} alt={type}
+						width="32" height="14" style="margin-right:4px"
+					/>)}
+				</span>
 			</h2>
+			<div style="display:flex;flex-wrap:wrap;gap:16px;align-items:stretch;margin-bottom:16px">
+				{this.renderSprite(species)}
+				{this.renderStats(species)}
+			</div>
 			<p class="ability-dex-count" style="font-size:16pt;font-weight:bold">
 				{rows.length} {rows.length === 1 ? 'Ability' : 'Abilities'}
 			</p>
@@ -105,13 +158,93 @@ class AbilityDexPanel extends PSRoomPanel<AbilityDexRoom> {
 		</>;
 	}
 
+	renderSprite(species: Dex.Species) {
+		// the same sprite the rest of the client uses: animated 2D (BW-style) when available
+		const sprite = Dex.getSpriteData(species.name, true, { gen: 9, noScale: true });
+		const scale = 2;
+		return <div
+			class="ability-dex-sprite" style={BOX_STYLE +
+				';flex:0 0 auto;display:flex;align-items:center;justify-content:center;min-width:220px;min-height:220px'}
+		>
+			<img
+				src={sprite.url} alt={species.name} width={Math.round(sprite.w * scale)}
+				height={Math.round(sprite.h * scale)} style="image-rendering:pixelated"
+			/>
+		</div>;
+	}
+
+	toggleCompare = (ev: Event) => {
+		const compare = (ev.currentTarget as HTMLElement).getAttribute('data-compare') === '1';
+		if (compare === this.props.room.compare) return;
+		this.props.room.compare = compare;
+		this.props.room.update(null);
+	};
+
+	renderStats(species: Dex.Species) {
+		const room = this.props.room;
+		const canon = Dex.species.get(species.name).baseStats;
+		const stats = species.baseStats;
+		const compare = room.compare;
+		let total = 0;
+		let canonTotal = 0;
+		const rows = STAT_ROWS.map(([stat, label]) => {
+			const value = stats[stat];
+			total += value;
+			canonTotal += canon[stat];
+			const change = value - canon[stat];
+			return <div style="display:flex;align-items:center;gap:10px;margin:6px 0;font-size:15pt">
+				<em style="width:54px;font-style:normal;font-weight:bold">{label}</em>
+				<span style="flex:1 1 auto;height:14px;background:rgba(127,127,127,0.25);border-radius:7px;overflow:hidden">
+					<span style={`display:block;height:100%;width:${Math.min(value * 100 / 255, 100)}%;` +
+						`background:${compare ? changeColor(change) : statBarColor(value)}`}
+					></span>
+				</span>
+				{compare ? (
+					<strong style={`width:64px;text-align:right;color:${changeColor(change)}`}>
+						{change === 0 ? '±0' : signed(change)}
+					</strong>
+				) : (
+					<strong style="width:64px;text-align:right">{value}</strong>
+				)}
+			</div>;
+		});
+		const totalChange = total - canonTotal;
+		const tabStyle = (active: boolean) => 'padding:4px 14px;font-size:12pt;' +
+			(active ? 'font-weight:bold;box-shadow:inset 0 0 0 2px #7bf' : '');
+		return <div class="ability-dex-stats" style={BOX_STYLE + ';flex:1 1 320px;min-width:280px'}>
+			{rows}
+			<div style={BST_STYLE}>
+				<em style="width:54px;font-style:normal;font-weight:bold">BST</em>
+				<span style="flex:1 1 auto"></span>
+				{compare ? (
+					<strong style={`text-align:right;color:${changeColor(totalChange / 3)}`}>
+						{totalChange === 0 ? '±0' : signed(totalChange)} ({total})
+					</strong>
+				) : (
+					<strong style="text-align:right">{total}</strong>
+				)}
+			</div>
+			<div style="margin-top:12px;display:flex;gap:6px">
+				<button class="button" data-compare="0" style={tabStyle(!compare)} onClick={this.toggleCompare}>
+					Stats
+				</button>
+				<button class="button" data-compare="1" style={tabStyle(compare)} onClick={this.toggleCompare}>
+					Compare
+				</button>
+			</div>
+			{compare && <p style="margin:8px 0 0;font-size:10pt;opacity:0.8">
+				Change from the official base stats.
+			</p>}
+		</div>;
+	}
+
 	override render() {
 		const room = this.props.room;
 		return <PSPanelWrapper room={room}><div class="pad ability-dex">
 			<button class="button" style="float:right;font-size:10pt;margin-top:3px" name="closeRoom">
 				<i class="fa fa-times" aria-hidden></i> Close
 			</button>
-			<h1>Ability-Dex</h1>
+			<h1>Pok&eacute;dex</h1>
 			{this.renderAbilities()}
 		</div></PSPanelWrapper>;
 	}

@@ -378,7 +378,7 @@ class TeamPanel extends PSRoomPanel<TeamRoom> {
 				narrow={room.width < 550}
 				editorRef={(editor: TeamEditorState) => {
 					room.editor = editor;
-					// Fan game: selecting a Pokemon shows its abilities in the Ability-Dex panel
+					// Fan game: selecting a Pokemon shows its abilities in the Pokedex panel
 					editor.onSelectPokemon = (species, dex) => AbilityDexRoom.showPokemon(species, dex);
 				}}
 			>

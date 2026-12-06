@@ -458,7 +458,12 @@ export const PSLoginServer = new class {
 		// }
 		data.act = act;
 		let url = '/~~' + PS.server.id + '/action.php';
-		if (location.pathname.endsWith('.html')) {
+		if (location.pathname.endsWith('.html') && (Config as any).loginRelay) {
+			// Fan-game local testing (FANGAME_CHANGES.md, 2026-12-05): the login server sends no CORS headers,
+			// so a page on localhost can't reach it directly. build-tools/fangame-dev-server.js serves the
+			// client AND relays /~~server/action.php to the real login server from Node (no CORS there).
+			url = location.origin + url;
+		} else if (location.pathname.endsWith('.html')) {
 			url = 'https://' + Config.routes.client + url;
 			if (typeof POKEMON_SHOWDOWN_TESTCLIENT_KEY === 'string') {
 				data.sid = POKEMON_SHOWDOWN_TESTCLIENT_KEY.replace(/%2C/g, ',');

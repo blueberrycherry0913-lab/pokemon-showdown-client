@@ -32,11 +32,30 @@ Keep the **Current state** section below up to date as well.
 - **Heads-up for the first data change:** stock `build-tools/build-indexes` (line ~17) clones **Smogon's** server (`github.com/smogon/pokemon-showdown`) into `caches/pokemon-showdown` to build teambuilder data, not our fork. That's fine while the fork equals Smogon. Once the server fork changes species, moves, or learnsets, point it at the fork (or the local server), and log that change.
 
 - **Test page in use: `testclient-new.html`** (Smogon's new Preact client; the user picked it over `testclient-old.html`). There's no plain `testclient.html` anymore: Smogon split it into `-old`/`-new` in 2026-05.
-- Auto-login for local testing: `autologin.html#<profile>` → `testclient-new.html` hook → credentials in the gitignored `config/testclient-key.js` (`SHOWDOWN_AUTO_LOGINS`, profiles `porygon`/`rotom`). Launch it with the Desktop bats (see the server log).
+- Auto-login for local testing: `autologin.html#<profile>` → `testclient-new.html` hook → credentials in the gitignored `config/testclient-key.js` (`SHOWDOWN_AUTO_LOGINS`, profiles `porygon`/`rotom`). Launch it with the Desktop bats (see the server log). The client must be served by `build-tools/fangame-dev-server.js` (not `http-server`), because login goes through its relay.
 
 ---
 
 ## Log
+
+### 2026-12-05 — Fix auto-login ("Wrong password"): local login relay
+**Why:** the auto-login from the entry below always failed with "Wrong password" / "Error logging in", even with correct passwords.
+**Root cause:** Smogon's login server (`play.pokemonshowdown.com/~~server/action.php`) sends **no CORS headers** to any outside origin (checked with curl, Origin `http://localhost:8080`). The browser blocks every login request from the locally served test client, the client gets `null` back, and it reports that as "Wrong password". The real site avoids this with a hidden helper frame hosted on play.pokemonshowdown.com, but the new client deliberately skips that frame in test-client mode (`PSStorage.init`: `if (Config.testclient) return;`). The README's `testclient-key.js` sid trick hits the same CORS wall.
+**What changed:**
+- **`build-tools/fangame-dev-server.js`** (new, no dependencies) replaces `npx http-server -c-1`.
+  - It serves the client repo root with `Cache-Control: no-store`, so the `-c-1` equivalent is built in.
+  - It relays `POST /~~<server>/action.php` to `https://play.pokemonshowdown.com/~~<server>/action.php` from Node, where CORS doesn't apply, and returns the answer.
+  - It listens on 127.0.0.1 only, never logs request bodies, caps bodies at 64KB, and blocks path traversal.
+- **`testclient-new.html`**: sets `Config.loginRelay = true` when the page is on `localhost`/`127.0.0.1`.
+- **`src/client-connection.ts`** `PSLoginServer.rawQuery`: when `Config.loginRelay` is set, login requests go to `location.origin + '/~~<server>/action.php'` (the relay) instead of directly to play.pokemonshowdown.com.
+**Files:** `build-tools/fangame-dev-server.js` (new), `play.pokemonshowdown.com/testclient-new.html` (Config line ~89), `play.pokemonshowdown.com/src/client-connection.ts` (`rawQuery`, line ~461).
+**Both teambuilders?:** n/a.
+**Server counterpart:** server log, same date (launcher now starts `fangame-dev-server.js`).
+**How to verify:** run a launcher bat. The "Showdown Client" window prints `[relay] /~~localhost:8000/action.php -> 200` lines, and the tester accounts log in. Tested without passwords: an unregistered throwaway name got a signed assertion through the relay, and the local server accepted it (same path as password login, minus the password). Also confirmed the relay returns upkeep JSON, rejects GET, 404s path traversal, and is unreachable from the LAN IP.
+**Notes / gotchas:**
+- Passwords still go only to Smogon's real login server, as before. The relay just carries them from the browser to Smogon.
+- Don't serve the client with plain `http-server` anymore: on localhost, login would 404 at `/~~.../action.php`.
+- If Smogon ever adds CORS headers or changes the test-client login, this relay can be removed. Revert these three files and log it.
 
 ### 2026-12-05 — Local auto-login for tester accounts + fix new client's local-server connection
 **Why:** one-click local testing as TesterPorygon / TesterRotom (single and two-window setups), rebuilt for the new client.

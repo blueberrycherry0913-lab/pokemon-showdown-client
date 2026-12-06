@@ -85,6 +85,9 @@
 			document.head.appendChild(scriptEl);
 		}
 		Config.testclient = true;
+		// Fan-game: when served locally by build-tools/fangame-dev-server.js, send login requests
+		// through its same-origin relay (see FANGAME_CHANGES.md, 2026-12-05).
+		Config.loginRelay = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
 		(function() {
 			if (location.search !== '') {
 				var m = /\?~~(([^:\/]*)(:[0-9]*)?)/.exec(location.search);

@@ -12,6 +12,7 @@
 import preact from "../js/lib/preact";
 import type { Pokemon, ServerPokemon } from "./battle";
 import { Dex, PSUtils, TL, toID } from "./battle-dex";
+import { typeIconSrc } from "./battle-dex-data";
 import type { Args } from "./battle-text-parser";
 import { BattleTooltips } from "./battle-tooltips";
 import { Net } from "./client-connection";
@@ -1748,7 +1749,7 @@ export function PSIcon(
 		}
 		const sanitizedType = typeName.replace(/\?/g, '%3f');
 		return <img
-			src={`${Dex.resourcePrefix}sprites/types/${sanitizedType}.png`} alt={TL.type[typeName] || typeName}
+			src={typeIconSrc(sanitizedType)} alt={TL.type[typeName] || typeName}
 			height="14" width="32" class={`pixelated${props.b ? ' b' : ''}`} style="vertical-align:middle"
 		/>;
 	}

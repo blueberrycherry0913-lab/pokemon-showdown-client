@@ -10,6 +10,7 @@
 import preact from "../js/lib/preact";
 import { Dex, TL, toID, type ID } from "./battle-dex";
 import type { DexSearch, SearchRow, SearchType } from "./battle-dex-search";
+import { typeIconSrc } from "./battle-dex-data";
 import { Config } from "./client-main";
 
 const RESULT_ROW_HEIGHT = 33;
@@ -127,7 +128,7 @@ export class PSSearchResults extends preact.Component<{
 		if (errorMessage) return `${buf}${errorMessage}</a></li>`;
 
 		buf += `<span class="col typecol">${pokemon.types.map(type =>
-			`<img src="${Dex.resourcePrefix}sprites/types/${type}.png" alt="${escapeHTML(TL.type[type] || type)}" height="14" width="32" class="pixelated" />`
+			`<img src="${typeIconSrc(type)}" alt="${escapeHTML(TL.type[type] || type)}" height="14" width="32" class="pixelated" />`
 		).join('')}</span>`;
 
 		if (search.numAbilityCols) {
@@ -268,7 +269,7 @@ export class PSSearchResults extends preact.Component<{
 			if (!move.noPPBoosts) pp = (pp / 5 + 1) * 4;
 		}
 		buf += `<span class="col typecol">` +
-			`<img src="${Dex.resourcePrefix}sprites/types/${encodeURIComponent(move.type)}.png" ` +
+			`<img src="${typeIconSrc(encodeURIComponent(move.type))}" ` +
 			`alt="${escapeHTML(TL.type[move.type] || move.type)}" height="14" width="32" class="pixelated" />` +
 			`<img src="${Dex.resourcePrefix}sprites/categories/${escapeHTML(move.category)}.png" ` +
 			`alt="${escapeHTML(TL.tag[toID(move.category)] || move.category)}" height="14" width="32" class="pixelated" />` +
@@ -289,7 +290,7 @@ export class PSSearchResults extends preact.Component<{
 		return `<li class="result" value="${index}"><a href="${this.URL_ROOT}types/${id}" ` +
 			`data-target="push" data-entry="type|${escapeHTML(name)}">` +
 			`<span class="col namecol">${this.renderNameHTML(displayName, matchStart, matchEnd)}</span>` +
-			`<span class="col typecol"><img src="${Dex.resourcePrefix}sprites/types/${encodeURIComponent(name)}.png" ` +
+			`<span class="col typecol"><img src="${typeIconSrc(encodeURIComponent(name))}" ` +
 			`alt="${escapeHTML(displayName)}" height="14" width="32" class="pixelated" /></span>` +
 			(errorMessage || '') +
 			`</a></li>`;

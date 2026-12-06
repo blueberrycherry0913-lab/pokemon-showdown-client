@@ -25,6 +25,8 @@ export class AbilityDexRoom extends PSRoom {
 	compare = false;
 	/** show the official (canon) type chart's matchups instead of the fan game's */
 	canonChart = false;
+	/** fan game chart only: apply the Pokemon's "Type Reduction" abilities (e.g. Thick Fat) to the matchups */
+	withAbilities = false;
 	/** mod of the team's format (e.g. 'champions'), so abilities come from the right data */
 	mod = '';
 	// eslint-disable-next-line no-useless-constructor
@@ -116,9 +118,11 @@ function typeIcon(type: string, scale: number) {
  * Fan game view: the fan game's own chart, without the types being merged away (Rock, Ground).
  * Canon view: the official chart, without the fan game's new types (Cosmic, Earth).
  */
-function typeMatchups(types: readonly string[], canon: boolean) {
+function typeMatchups(types: readonly string[], canon: boolean, abilities: readonly string[] = []) {
 	const fanChart = window.BattleTeambuilderTable?.fangame?.typeChart as
 		{ [id: string]: { damageTaken: { [type: string]: number } } } | undefined;
+	const abilityTable = window.BattleTeambuilderTable?.fangame?.abilityTypeMatchups as
+		{ [id: string]: { [type: string]: number } } | undefined;
 	const result: { type: string, mult: number }[] = [];
 	for (const attacker of Dex.types.names()) {
 		if (canon ? FANGAME_TYPES.includes(attacker) : FANGAME_HIDDEN_TYPES.includes(attacker)) continue;
@@ -132,6 +136,9 @@ function typeMatchups(types: readonly string[], canon: boolean) {
 			case 2: mult *= 0.5; break;
 			case 3: mult = 0; break;
 			}
+		}
+		if (!canon) {
+			for (const ability of abilities) mult *= abilityTable?.[toID(ability)]?.[attacker] ?? 1;
 		}
 		result.push({ type: attacker, mult });
 	}
@@ -223,7 +230,9 @@ class AbilityDexPanel extends PSRoomPanel<AbilityDexRoom> {
 
 	renderMatchups(species: Dex.Species) {
 		const canon = this.props.room.canonChart;
-		const matchups = typeMatchups(species.types, canon);
+		const withAbilities = !canon && this.props.room.withAbilities;
+		const abilities = Object.values(species.abilities).filter((name, i, all) => all.indexOf(name) === i);
+		const matchups = typeMatchups(species.types, canon, withAbilities ? abilities : []);
 		return <div class="ability-dex-matchups" style={BOX_STYLE + ';flex:1 1 260px;min-width:240px'}>
 			<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
 				<strong style="font-size:16pt">Defenses</strong>
@@ -236,6 +245,15 @@ class AbilityDexPanel extends PSRoomPanel<AbilityDexRoom> {
 					</button>
 				</span>
 			</div>
+			{!canon && <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
+				<span>Abilities:</span>
+				<button class="button" data-abil="0" style={toggleStyle(!withAbilities)} onClick={this.toggleAbilities}>
+					Off
+				</button>
+				<button class="button" data-abil="1" style={toggleStyle(withAbilities)} onClick={this.toggleAbilities}>
+					On
+				</button>
+			</div>}
 			{MATCHUP_ROWS.map(([mult, label, color]) => {
 				const types = matchups.filter(m => m.mult === mult);
 				if (!types.length) return null;
@@ -253,6 +271,13 @@ class AbilityDexPanel extends PSRoomPanel<AbilityDexRoom> {
 		const canon = (ev.currentTarget as HTMLElement).getAttribute('data-canon') === '1';
 		if (canon === this.props.room.canonChart) return;
 		this.props.room.canonChart = canon;
+		this.props.room.update(null);
+	};
+
+	toggleAbilities = (ev: Event) => {
+		const on = (ev.currentTarget as HTMLElement).getAttribute('data-abil') === '1';
+		if (on === this.props.room.withAbilities) return;
+		this.props.room.withAbilities = on;
 		this.props.room.update(null);
 	};
 

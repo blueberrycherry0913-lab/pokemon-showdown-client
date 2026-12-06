@@ -1333,6 +1333,13 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 			const typeChart = {};
 			for (const id in modData.TypeChart) typeChart[id] = { damageTaken: modData.TypeChart[id].damageTaken };
 			BattleTeambuilderTable[mod].typeChart = typeChart;
+			// abilities tagged "Type Reduction": multipliers they apply to incoming attack types
+			const abilityTypeMatchups = {};
+			for (const id in modData.Abilities) {
+				const ability = modDex.abilities.get(id);
+				if (ability.typeMatchup) abilityTypeMatchups[id] = ability.typeMatchup;
+			}
+			BattleTeambuilderTable[mod].abilityTypeMatchups = abilityTypeMatchups;
 		}
 
 		const overrideSpeciesData = {};

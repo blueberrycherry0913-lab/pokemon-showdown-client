@@ -2847,6 +2847,8 @@ export class PokemonSprite extends Sprite {
 		let status = '';
 		if (pokemon.status === 'brn') {
 			status += '<span class="brn">BRN</span> ';
+		} else if (pokemon.status === 'scr') {
+			status += '<span class="brn">SCR</span> ';
 		} else if (pokemon.status === 'psn') {
 			status += '<span class="psn">PSN</span> ';
 		} else if (pokemon.status === 'tox') {

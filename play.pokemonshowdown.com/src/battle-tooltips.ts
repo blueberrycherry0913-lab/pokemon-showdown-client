@@ -1012,10 +1012,11 @@ export class BattleTooltips {
 			}
 			text += `<p><small>${TL.label(hpName)}</small>${Pokemon.getHPText(pokemon, this.battle.reportExactHP)}${exacthp}${status}`;
 			if (clientPokemon) {
-				if (this.battle.dex.modid === 'fangame' && (pokemon.status === 'tox' || pokemon.status === 'psn')) {
-					// fan game: flat damage every Turn (Poison 5%, Toxic 15%), no escalation
-					const percent = pokemon.status === 'tox' ? 15 : 5;
-					if (pokemon.ability === 'Poison Heal' || pokemon.ability === 'Magic Guard') {
+				const fanDamage: { [status: string]: number } = { psn: 5, tox: 15, brn: 5, scr: 10 };
+				if (this.battle.dex.modid === 'fangame' && fanDamage[pokemon.status]) {
+					// fan game: flat damage every Turn (Poison 5%, Toxic 15%, Burn 5%, Scorch 10%), no escalation
+					const percent = fanDamage[pokemon.status];
+					if (pokemon.ability === 'Magic Guard' || (pokemon.ability === 'Poison Heal' && pokemon.status !== 'brn' && pokemon.status !== 'scr')) {
 						text += ` <small>Would take if ability removed: ${percent}%</small>`;
 					} else {
 						text += ` Damage per Turn: ${percent}%`;
@@ -1207,18 +1208,18 @@ export class BattleTooltips {
 		}
 		if (statStagesOnly) return stats;
 
-		// fan game: Poison / Toxic lower Defense and Sp. Def (the server applies the same factors)
+		const ability = toID(
+			clientPokemon?.effectiveAbility(serverPokemon) ?? (serverPokemon.ability || serverPokemon.baseAbility)
+		);
+
+		// fan game: Poison / Toxic lower Def and Sp. Def, Burn / Scorch lower Atk (the server applies the same factors)
 		const fanStatus = this.fangameStatusMods(pokemon.status);
-		if (fanStatus) {
-			for (const statName of ['def', 'spd'] as const) {
+		if (fanStatus && !(fanStatus.stats[0] === 'atk' && ability === 'guts')) {
+			for (const statName of fanStatus.stats) {
 				const modifier = Math.floor(fanStatus.factor * 4096);
 				stats[statName] = Math.floor((Math.floor(stats[statName] * modifier) + 2047) / 4096);
 			}
 		}
-
-		const ability = toID(
-			clientPokemon?.effectiveAbility(serverPokemon) ?? (serverPokemon.ability || serverPokemon.baseAbility)
-		);
 
 		// check for burn, paralysis, guts, quick feet
 		if (pokemon.status) {
@@ -1575,8 +1576,12 @@ export class BattleTooltips {
 	/** fan game status effects on stats: Poison x0.9, Toxic x0.75 on Def and Sp. Def */
 	fangameStatusMods(status: string | undefined) {
 		if (this.battle.dex.modid !== 'fangame') return null;
-		if (status === 'psn') return { name: 'Poisoned', percent: -10, factor: 0.9 };
-		if (status === 'tox') return { name: 'Toxic', percent: -25, factor: 0.75 };
+		const defs = ['def', 'spd'] as const;
+		const atk = ['atk'] as const;
+		if (status === 'psn') return { name: 'Poisoned', percent: -10, factor: 0.9, stats: defs, label: 'Def &amp; SpD' };
+		if (status === 'tox') return { name: 'Toxic', percent: -25, factor: 0.75, stats: defs, label: 'Def &amp; SpD' };
+		if (status === 'brn') return { name: 'Burned', percent: -25, factor: 0.75, stats: atk, label: 'Atk' };
+		if (status === 'scr') return { name: 'Scorched', percent: -50, factor: 0.5, stats: atk, label: 'Atk' };
 		return null;
 	}
 
@@ -1585,7 +1590,7 @@ export class BattleTooltips {
 		if (!BattleTooltips.altHeld || !clientPokemon) return '';
 		const mods = this.fangameStatusMods(clientPokemon.status);
 		if (!mods) return '';
-		return `<p><small>Def &amp; SpD <strong class="stat-lowered">${mods.percent}%</strong> (${mods.name})</small></p>`;
+		return `<p><small>${mods.label} <strong class="stat-lowered">${mods.percent}%</strong> (${mods.name})</small></p>`;
 	}
 
 	renderStats(clientPokemon: Pokemon | null, serverPokemon?: ServerPokemon | null, short?: boolean) {

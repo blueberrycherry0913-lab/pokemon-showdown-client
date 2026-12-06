@@ -101,7 +101,7 @@ export class Pokemon implements PokemonDetails, PokemonHealth {
 	moddedType: Dex.TypeName[] = [];
 
 	boosts: { [stat: string]: number } = {};
-	status: Dex.StatusName | 'tox' | '' | '???' = '';
+	status: Dex.StatusName | 'tox' | 'scr' | '' | '???' = '';
 	statusStage = 0;
 	volatiles: { [effectid: string]: EffectState } = {};
 	turnstatuses: { [effectid: string]: EffectState } = {};
@@ -1039,7 +1039,7 @@ export interface PokemonHealth {
 	hp: number;
 	maxhp: number;
 	hpcolor: HPColor | '';
-	status: Dex.StatusName | 'tox' | '' | '???';
+	status: Dex.StatusName | 'tox' | 'scr' | '' | '???';
 	fainted?: boolean;
 }
 export interface ServerPokemon extends PokemonDetails, PokemonHealth {
@@ -1737,6 +1737,8 @@ export class Battle {
 		const info: { [status: string]: [string, string, string] } = {
 			psn: ['#A4009A', 'Poisoned', '5% HP/Turn • −10% Def & SpD'],
 			tox: ['#A4009A', 'Toxic', '15% HP/Turn • −25% Def & SpD'],
+			brn: ['#EE5533', 'Burned', '5% HP/Turn • −25% Atk'],
+			scr: ['#EE5533', 'Scorched', '10% HP/Turn • −50% Atk'],
 		};
 		const entry = info[status];
 		if (!entry || !this.scene.log.addDiv) return;
@@ -1819,6 +1821,7 @@ export class Battle {
 				}
 				switch (effect.id) {
 				case 'brn':
+				case 'scr':
 					this.scene.runStatusAnim('brn' as ID, [poke]);
 					break;
 				case 'psn':
@@ -2148,6 +2151,7 @@ export class Battle {
 			}
 			switch (effect.id) {
 			case 'brn':
+			case 'scr':
 				this.scene.resultAnim(poke, 'Already burned', 'neutral');
 				break;
 			case 'tox':
@@ -2256,6 +2260,10 @@ export class Battle {
 				this.scene.resultAnim(poke, 'Burned', 'brn');
 				this.scene.runStatusAnim('brn' as ID, [poke]);
 				break;
+			case 'scr':
+				this.scene.resultAnim(poke, 'Scorched', 'brn');
+				this.scene.runStatusAnim('brn' as ID, [poke]);
+				break;
 			case 'tox':
 				this.scene.resultAnim(poke, 'Toxic poison', 'psn');
 				this.scene.runStatusAnim('psn' as ID, [poke]);
@@ -2307,6 +2315,7 @@ export class Battle {
 				poke.status = '';
 				switch (args[2]) {
 				case 'brn':
+				case 'scr':
 					this.scene.resultAnim(poke, 'Burn cured', 'good');
 					break;
 				case 'tox':
@@ -3375,7 +3384,7 @@ export class Battle {
 		// status parse
 		if (!status) {
 			output.status = '';
-		} else if (status === 'par' || status === 'brn' || status === 'slp' || status === 'frz' || status === 'tox') {
+		} else if (status === 'par' || status === 'brn' || status === 'slp' || status === 'frz' || status === 'tox' || status === 'scr') {
 			output.status = status;
 		} else if (status === 'psn' && output.status !== 'tox') {
 			output.status = status;

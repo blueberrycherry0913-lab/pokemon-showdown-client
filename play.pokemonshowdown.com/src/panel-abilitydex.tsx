@@ -99,7 +99,7 @@ function signed(n: number) {
 
 /** The teambuilder's type icon (the rounded Pokemon HOME / Sword & Shield style one), `scale` times larger */
 function typeIcon(type: string, scale: number) {
-	return <span style={`display:inline-block;zoom:${scale};margin:2px 6px 2px 0;vertical-align:middle`}>
+	return <span style={`display:flex;align-items:center;height:18px;zoom:${scale}`}>
 		<PSIcon type={type} new />
 	</span>;
 }
@@ -169,9 +169,9 @@ class AbilityDexPanel extends PSRoomPanel<AbilityDexRoom> {
 		}
 
 		return <>
-			<h2 class="ability-dex-species" style="font-size:24pt">
-				{species.name} {}
-				<span style="vertical-align:middle">
+			<h2 class="ability-dex-species" style="font-size:24pt;display:flex;align-items:center;gap:14px">
+				<span>{species.name}</span>
+				<span style="display:flex;align-items:center;gap:8px">
 					{species.types.map(type => typeIcon(type, 1.8))}
 				</span>
 			</h2>
@@ -211,9 +211,11 @@ class AbilityDexPanel extends PSRoomPanel<AbilityDexRoom> {
 			{MATCHUP_ROWS.map(([mult, label, color]) => {
 				const types = matchups.filter(m => m.mult === mult);
 				if (!types.length) return null;
-				return <div style="display:flex;align-items:center;gap:10px;margin:6px 0">
-					<strong style={`width:44px;font-size:15pt;color:${color}`}>{label}</strong>
-					<span style="flex:1 1 auto">{types.map(m => typeIcon(m.type, 1.2))}</span>
+				return <div style="display:flex;align-items:flex-start;gap:10px;margin:8px 0">
+					<strong style={`flex:0 0 44px;font-size:15pt;line-height:22px;color:${color}`}>{label}</strong>
+					<span style="flex:1 1 auto;display:flex;flex-wrap:wrap;gap:4px 6px">
+						{types.map(m => typeIcon(m.type, 1.2))}
+					</span>
 				</div>;
 			})}
 		</div>;

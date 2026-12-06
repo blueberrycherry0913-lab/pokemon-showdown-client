@@ -16,12 +16,15 @@
 import { PS, PSRoom, type RoomID, type RoomOptions } from "./client-main";
 import { PSIcon, PSPanelWrapper, PSRoomPanel } from "./panels";
 import { Dex, type ID, type ModdedDex } from "./battle-dex";
+import { FANGAME_TYPES } from "./battle-dex-data";
 
 export class AbilityDexRoom extends PSRoom {
 	override readonly classType: string = 'abilitydex';
 	species = '';
 	/** show how each base stat differs from the official one instead of the stat itself */
 	compare = false;
+	/** show the official (canon) type chart's matchups instead of the fan game's */
+	canonChart = false;
 	/** mod of the team's format (e.g. 'champions'), so abilities come from the right data */
 	mod = '';
 	// eslint-disable-next-line no-useless-constructor
@@ -59,6 +62,10 @@ const CARD_STYLE = 'padding:12px 16px;border:1px solid #888;border-radius:8px;' 
 const STAT_ROWS: [Dex.StatName, string][] = [
 	['hp', 'HP'], ['atk', 'Atk'], ['def', 'Def'], ['spa', 'SpA'], ['spd', 'SpD'], ['spe', 'Spe'],
 ];
+/** style of the little two-button toggles (Stats/Compare, Fan game/Canon) */
+function toggleStyle(active: boolean) {
+	return 'padding:4px 14px;font-size:12pt;' + (active ? 'font-weight:bold;box-shadow:inset 0 0 0 2px #7bf' : '');
+}
 const BST_STYLE = 'display:flex;align-items:center;gap:10px;margin-top:10px;padding-top:8px;' +
 	'border-top:1px solid #888;font-size:16pt';
 const BOX_STYLE = 'box-sizing:border-box;padding:14px 18px;border:1px solid #888;border-radius:8px;' +
@@ -105,11 +112,14 @@ function typeIcon(type: string, scale: number) {
 }
 
 /** Damage multiplier of each attacking type against a Pokemon with these types */
-function typeMatchups(types: readonly string[]) {
+function typeMatchups(types: readonly string[], canon: boolean) {
 	const result: { type: string, mult: number }[] = [];
 	for (const attacker of Dex.types.names()) {
+		// the canon chart has no fan game types (Cosmic), neither attacking nor defending
+		if (canon && FANGAME_TYPES.includes(attacker)) continue;
 		let mult = 1;
 		for (const defender of types) {
+			if (canon && FANGAME_TYPES.includes(defender)) continue;
 			switch (Dex.types.get(defender).damageTaken?.[attacker]) {
 			case 1: mult *= 2; break;
 			case 2: mult *= 0.5; break;
@@ -205,9 +215,20 @@ class AbilityDexPanel extends PSRoomPanel<AbilityDexRoom> {
 	}
 
 	renderMatchups(species: Dex.Species) {
-		const matchups = typeMatchups(species.types);
+		const canon = this.props.room.canonChart;
+		const matchups = typeMatchups(species.types, canon);
 		return <div class="ability-dex-matchups" style={BOX_STYLE + ';flex:1 1 260px;min-width:240px'}>
-			<strong style="display:block;font-size:16pt;margin-bottom:6px">Defenses</strong>
+			<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+				<strong style="font-size:16pt">Defenses</strong>
+				<span style="display:flex;gap:6px">
+					<button class="button" data-canon="0" style={toggleStyle(!canon)} onClick={this.toggleChart}>
+						Fan game
+					</button>
+					<button class="button" data-canon="1" style={toggleStyle(canon)} onClick={this.toggleChart}>
+						Canon
+					</button>
+				</span>
+			</div>
 			{MATCHUP_ROWS.map(([mult, label, color]) => {
 				const types = matchups.filter(m => m.mult === mult);
 				if (!types.length) return null;
@@ -220,6 +241,13 @@ class AbilityDexPanel extends PSRoomPanel<AbilityDexRoom> {
 			})}
 		</div>;
 	}
+
+	toggleChart = (ev: Event) => {
+		const canon = (ev.currentTarget as HTMLElement).getAttribute('data-canon') === '1';
+		if (canon === this.props.room.canonChart) return;
+		this.props.room.canonChart = canon;
+		this.props.room.update(null);
+	};
 
 	toggleCompare = (ev: Event) => {
 		const compare = (ev.currentTarget as HTMLElement).getAttribute('data-compare') === '1';
@@ -257,8 +285,6 @@ class AbilityDexPanel extends PSRoomPanel<AbilityDexRoom> {
 			</div>;
 		});
 		const totalChange = total - canonTotal;
-		const tabStyle = (active: boolean) => 'padding:4px 14px;font-size:12pt;' +
-			(active ? 'font-weight:bold;box-shadow:inset 0 0 0 2px #7bf' : '');
 		return <div class="ability-dex-stats" style={BOX_STYLE + ';flex:0 1 320px;min-width:260px'}>
 			{rows}
 			<div style={BST_STYLE}>
@@ -273,10 +299,10 @@ class AbilityDexPanel extends PSRoomPanel<AbilityDexRoom> {
 				)}
 			</div>
 			<div style="margin-top:12px;display:flex;gap:6px">
-				<button class="button" data-compare="0" style={tabStyle(!compare)} onClick={this.toggleCompare}>
+				<button class="button" data-compare="0" style={toggleStyle(!compare)} onClick={this.toggleCompare}>
 					Stats
 				</button>
-				<button class="button" data-compare="1" style={tabStyle(compare)} onClick={this.toggleCompare}>
+				<button class="button" data-compare="1" style={toggleStyle(compare)} onClick={this.toggleCompare}>
 					Compare
 				</button>
 			</div>

@@ -260,7 +260,7 @@ class AbilityDexPanel extends PSRoomPanel<AbilityDexRoom> {
 		const scale = 2;
 		return <div
 			class="ability-dex-sprite" style={BOX_STYLE +
-				';flex:0 0 auto;display:flex;align-items:center;justify-content:center;min-width:200px;min-height:200px'}
+				';flex:0 0 auto;display:flex;align-items:center;justify-content:center;min-width:200px;min-height:300px'}
 		>
 			<img
 				src={sprite.url} alt={species.name} width={Math.round(sprite.w * scale)}
@@ -279,7 +279,7 @@ class AbilityDexPanel extends PSRoomPanel<AbilityDexRoom> {
 		// the tabs sit on top of the box without moving it; the Abilities toggle is glued to the box's bottom right
 		return <div
 			class="ability-dex-matchups" style={BOX_STYLE + ';flex:1 1 260px;min-width:240px;position:relative;' +
-				'display:flex;flex-direction:column'}
+				'min-height:300px;display:flex;flex-direction:column'}
 		>
 			<div style="position:absolute;left:14px;bottom:100%;display:flex;gap:4px">
 				<button data-tab="defense" style={tabStyle(!offense)} onClick={this.switchTab}>Defense</button>
@@ -289,10 +289,10 @@ class AbilityDexPanel extends PSRoomPanel<AbilityDexRoom> {
 				{MATCHUP_ROWS.map(([mult, label, color]) => {
 					const types = matchups.filter(m => m.mult === mult);
 					if (!types.length) return null;
-					return <div style="display:flex;align-items:flex-start;gap:12px;margin:12px 0">
-						<strong style={`flex:0 0 56px;font-size:19pt;line-height:28px;color:${color}`}>{label}</strong>
-						<span style="flex:1 1 auto;display:flex;flex-wrap:wrap;gap:8px 10px">
-							{types.map(m => typeIcon(m.type, 1.55))}
+					return <div style="display:flex;align-items:flex-start;gap:11px;margin:10px 0">
+						<strong style={`flex:0 0 50px;font-size:17pt;line-height:25px;color:${color}`}>{label}</strong>
+						<span style="flex:1 1 auto;display:flex;flex-wrap:wrap;gap:7px 9px">
+							{types.map(m => typeIcon(m.type, 1.4))}
 						</span>
 					</div>;
 				})}
@@ -359,8 +359,11 @@ class AbilityDexPanel extends PSRoomPanel<AbilityDexRoom> {
 			</div>;
 		});
 		const totalChange = total - canonTotal;
-		return <div class="ability-dex-stats" style={BOX_STYLE + ';flex:0 1 320px;min-width:260px'}>
-			{rows}
+		return <div
+			class="ability-dex-stats" style={BOX_STYLE + ';flex:0 1 320px;min-width:260px;min-height:300px;' +
+				'display:flex;flex-direction:column'}
+		>
+			<div>{rows}</div>
 			<div style={BST_STYLE}>
 				<em style="width:54px;font-style:normal;font-weight:bold">BST</em>
 				<span style="flex:1 1 auto"></span>
@@ -372,7 +375,7 @@ class AbilityDexPanel extends PSRoomPanel<AbilityDexRoom> {
 					<strong style="text-align:right">{total}</strong>
 				)}
 			</div>
-			<div style="margin-top:12px;display:flex;gap:6px">
+			<div style="margin-top:auto;padding-top:12px;display:flex;gap:6px">
 				{!room.canonChart && <button class="button" style={onOffStyle(!compare)} onClick={this.toggleCompare}>
 					{compare ? 'Comparison' : 'Stats'}
 				</button>}

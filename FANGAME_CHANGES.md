@@ -38,6 +38,25 @@ Keep the **Current state** section below up to date as well.
 
 ## Log
 
+### 2026-12-05 — Fixed "harbor" background for the custom client
+**Why:** an instantly recognizable look, so it's obvious at a glance that this is the custom client and not official Showdown.
+**What changed:**
+- The new client's default background is now always the harbor scene (Pikachu, Charmander, Totodile, Lapras on a sunny dock) instead of Smogon's random pick of horizon/ocean/shaymin/charizards.
+- The image is the same one the pre-reset client used, restored from archived commit `e85d04d90`.
+- It's served from this repo (`fx/client-bg-harbor.jpg`), not Smogon's CDN, which doesn't have it.
+- Menu button colors are auto-matched to the image by the client's existing ColorThief extraction.
+- A background explicitly chosen in Options → Background still applies, and "Random" now means harbor.
+**Files:**
+- `play.pokemonshowdown.com/fx/client-bg-harbor.jpg` (new, 1920×1440, 1.6 MB)
+- `play.pokemonshowdown.com/src/client-core.ts` (`PSBackground.load`: default/random → `harbor`, local URL)
+- `play.pokemonshowdown.com/style/client2.css` (initial CSS background before JS loads: charizards → harbor)
+**Both teambuilders?:** n/a. This is the new client only (`client2.css` / `client-core.ts`); the old client (`testclient-old.html`, `client.css`) is untouched.
+**Server counterpart:** none.
+**How to verify:** run a launcher bat. The home screen shows the harbor scene behind the panels. Verified in-browser: `PSBackground.curId === 'harbor'`, body background `url("fx/client-bg-harbor.jpg") … cover`, menu colors extracted, and the image is served (200, image/jpeg).
+**Notes / gotchas:**
+- Artwork credit is unknown (fan art carried over from the pre-reset project). Add an `attrib` entry in `PSBackground.load` if the artist is identified.
+- A browser profile that previously saved a different background choice keeps it. Pick "Random" (or clear `localStorage.showdown_bg`) to get harbor back.
+
 ### 2026-12-05 — Build client data from our server fork (GitHub), not Smogon
 **Why:** the teambuilder, tooltips and dex data must reflect the fan game's server, not stock Smogon. The user chose the GitHub fork over the local server folder so that a change only reaches the client once it's pushed, which keeps everything pushed and documented. This matches the pre-reset setup.
 **What changed:** `build-tools/build-indexes` now uses `SERVER_REPO = https://github.com/blueberrycherry0913-lab/pokemon-showdown.git`. On every `node build full` (unless `--no-update`), it points the cache's `origin` at the fork, then runs `git fetch origin master` + `git reset --hard origin/master`. Before, it ran a plain `git pull` from Smogon.

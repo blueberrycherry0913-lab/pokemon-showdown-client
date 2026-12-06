@@ -160,19 +160,19 @@ export const PSBackground = new class extends PSStreamModel<string | null> {
 
 		// curid
 		if (!bgid || bgid === 'waterfall') {
-			if (location.host === 'smogtours.psim.us') {
-				bgid = 'shaymin';
-			} else {
-				const bgs = ['horizon', 'ocean', 'shaymin', 'charizards'];
-				bgid = bgs[Math.floor(Math.random() * bgs.length)];
-				// if someone clicked the random button, try to roll a different bg than before
-				if (bgid === this.curId) bgid = bgs[Math.floor(Math.random() * bgs.length)];
-			}
+			// Fan-game (FANGAME_CHANGES.md, 2026-12-05): one fixed background instead of Smogon's random
+			// rotation, so the custom client is instantly recognizable. Explicit picks in Options still apply.
+			bgid = 'harbor';
 		}
 		this.curId = bgid;
 
 		if (!bgUrl) {
-			bgUrl = (bgid === 'solidblue' ? '#344b6c' : PSURL + 'fx/client-bg-' + bgid + '.jpg');
+			if (bgid === 'harbor') {
+				// served from this client's own files (not Smogon's CDN, which doesn't have it)
+				bgUrl = 'fx/client-bg-harbor.jpg';
+			} else {
+				bgUrl = (bgid === 'solidblue' ? '#344b6c' : PSURL + 'fx/client-bg-' + bgid + '.jpg');
+			}
 		}
 
 		// April Fool's 2016 - Digimon theme

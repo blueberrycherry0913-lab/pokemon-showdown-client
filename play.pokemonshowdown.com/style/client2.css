@@ -26,7 +26,7 @@ body {
 	font-family: Verdana, Helvetica, Arial, sans-serif;
 
 	/* see https://pokemonshowdown.com/credits */
-	background: #344b6c url(../fx/client-bg-charizards.jpg) no-repeat left center fixed;
+	background: #344b6c url(../fx/client-bg-harbor.jpg) no-repeat left center fixed; /* fan-game: fixed harbor bg (FANGAME_CHANGES.md 2026-12-05) */
 	-webkit-background-size: cover;
 	-moz-background-size: cover;
 	-o-background-size: cover;

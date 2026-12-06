@@ -214,6 +214,8 @@ class AbilityDexPanel extends PSRoomPanel<AbilityDexRoom> {
 			return <p class="ability-dex-empty">Unknown Pok&eacute;mon: {room.species}</p>;
 		}
 
+		// Canon view: the official typing, base stats and matchups of this Pokemon (abilities stay the fan game's)
+		const shown = room.canonChart ? Dex.species.get(species.name) : species;
 		const seen: { [name: string]: true } = {};
 		const rows = [];
 		// Hidden/Special slots aren't labeled: the Hidden Ability mechanic is being retired
@@ -235,13 +237,13 @@ class AbilityDexPanel extends PSRoomPanel<AbilityDexRoom> {
 			<h2 class="ability-dex-species" style="font-size:24pt;display:flex;align-items:center;gap:14px">
 				<span>{species.name}</span>
 				<span style="display:flex;align-items:center;gap:8px">
-					{species.types.map(type => typeIcon(type, 1.8))}
+					{shown.types.map(type => typeIcon(type, 1.8))}
 				</span>
 			</h2>
 			<div style="display:flex;flex-wrap:wrap;gap:16px;align-items:stretch;margin-bottom:16px">
 				{this.renderSprite(species)}
-				{this.renderStats(species)}
-				{this.renderMatchups(species)}
+				{this.renderStats(shown)}
+				{this.renderMatchups(shown, species)}
 			</div>
 			<p class="ability-dex-count" style="font-size:16pt;font-weight:bold">
 				{rows.length} {rows.length === 1 ? 'Ability' : 'Abilities'}
@@ -267,43 +269,41 @@ class AbilityDexPanel extends PSRoomPanel<AbilityDexRoom> {
 		</div>;
 	}
 
-	renderMatchups(species: Dex.Species) {
+	renderMatchups(species: Dex.Species, fanSpecies: Dex.Species) {
 		const canon = this.props.room.canonChart;
 		const withAbilities = !canon && this.props.room.withAbilities;
-		const abilities = Object.values(species.abilities).filter((name, i, all) => all.indexOf(name) === i);
+		const abilities = Object.values(fanSpecies.abilities).filter((name, i, all) => all.indexOf(name) === i);
 		const offense = this.props.room.matchupTab === 'offense';
 		const matchups = offense ? stabMatchups(species.types, canon) :
 			typeMatchups(species.types, canon, withAbilities ? abilities : []);
-		// the tabs sit on top of the box (like chat-room tabs); the two toggles are glued to its bottom corners
-		return <div class="ability-dex-matchups" style="flex:1 1 260px;min-width:240px;display:flex;flex-direction:column">
-			<div style="display:flex;gap:4px;padding-left:12px">
+		// the tabs sit on top of the box without moving it; the Abilities toggle is glued to the box's bottom right
+		return <div
+			class="ability-dex-matchups" style={BOX_STYLE + ';flex:1 1 260px;min-width:240px;position:relative;' +
+				'display:flex;flex-direction:column'}
+		>
+			<div style="position:absolute;left:14px;bottom:100%;display:flex;gap:4px">
 				<button data-tab="defense" style={tabStyle(!offense)} onClick={this.switchTab}>Defense</button>
 				<button data-tab="offense" style={tabStyle(offense)} onClick={this.switchTab}>Offense</button>
 			</div>
-			<div style={BOX_STYLE + ';flex:1 1 auto;display:flex;flex-direction:column;border-top-left-radius:0'}>
-				<div style="flex:1 1 auto">
-					{MATCHUP_ROWS.map(([mult, label, color]) => {
-						const types = matchups.filter(m => m.mult === mult);
-						if (!types.length) return null;
-						return <div style="display:flex;align-items:flex-start;gap:12px;margin:12px 0">
-							<strong style={`flex:0 0 56px;font-size:19pt;line-height:28px;color:${color}`}>{label}</strong>
-							<span style="flex:1 1 auto;display:flex;flex-wrap:wrap;gap:8px 10px">
-								{types.map(m => typeIcon(m.type, 1.55))}
-							</span>
-						</div>;
-					})}
-				</div>
-				<div style="margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:6px">
-					<button class="button" style={onOffStyle(!canon)} onClick={this.toggleChart}>
-						{canon ? 'Canon' : 'Fan game'}
+			<div style="flex:1 1 auto">
+				{MATCHUP_ROWS.map(([mult, label, color]) => {
+					const types = matchups.filter(m => m.mult === mult);
+					if (!types.length) return null;
+					return <div style="display:flex;align-items:flex-start;gap:12px;margin:12px 0">
+						<strong style={`flex:0 0 56px;font-size:19pt;line-height:28px;color:${color}`}>{label}</strong>
+						<span style="flex:1 1 auto;display:flex;flex-wrap:wrap;gap:8px 10px">
+							{types.map(m => typeIcon(m.type, 1.55))}
+						</span>
+					</div>;
+				})}
+			</div>
+			<div style="margin-top:12px;display:flex;align-items:center;justify-content:flex-end;min-height:30px">
+				{!canon && !offense && <span style="display:flex;align-items:center;gap:6px">
+					<span>Abilities:</span>
+					<button class="button" style={onOffStyle(withAbilities)} onClick={this.toggleAbilities}>
+						{withAbilities ? 'On' : 'Off'}
 					</button>
-					{!canon && !offense && <span style="display:flex;align-items:center;gap:6px">
-						<span>Abilities:</span>
-						<button class="button" style={onOffStyle(withAbilities)} onClick={this.toggleAbilities}>
-							{withAbilities ? 'On' : 'Off'}
-						</button>
-					</span>}
-				</div>
+				</span>}
 			</div>
 		</div>;
 	}
@@ -334,7 +334,7 @@ class AbilityDexPanel extends PSRoomPanel<AbilityDexRoom> {
 		const room = this.props.room;
 		const canon = Dex.species.get(species.name).baseStats;
 		const stats = species.baseStats;
-		const compare = room.compare;
+		const compare = room.compare && !room.canonChart;
 		let total = 0;
 		let canonTotal = 0;
 		const rows = STAT_ROWS.map(([stat, label]) => {
@@ -373,9 +373,9 @@ class AbilityDexPanel extends PSRoomPanel<AbilityDexRoom> {
 				)}
 			</div>
 			<div style="margin-top:12px;display:flex;gap:6px">
-				<button class="button" style={onOffStyle(!compare)} onClick={this.toggleCompare}>
+				{!room.canonChart && <button class="button" style={onOffStyle(!compare)} onClick={this.toggleCompare}>
 					{compare ? 'Comparison' : 'Stats'}
-				</button>
+				</button>}
 			</div>
 		</div>;
 	}
@@ -385,6 +385,12 @@ class AbilityDexPanel extends PSRoomPanel<AbilityDexRoom> {
 		return <PSPanelWrapper room={room}><div class="pad ability-dex">
 			<button class="button" style="float:right;font-size:10pt;margin-top:3px" name="closeRoom">
 				<i class="fa fa-times" aria-hidden></i> Close
+			</button>
+			<button
+				class="button" style={onOffStyle(!room.canonChart) + ';float:right;font-size:10pt;padding:2px 10px;margin:3px 8px 0 0'}
+				onClick={this.toggleChart}
+			>
+				{room.canonChart ? 'Canon' : 'Fan game'}
 			</button>
 			<h1>Pok&eacute;dex</h1>
 			{this.renderAbilities()}

@@ -753,3 +753,11 @@
 .typeicon-Cosmic {
 	background: scroll #3A1F7A url(../fangame/typeicons/Cosmic.png) no-repeat 2px center / 16px;
 }
+
+/* Fan game: Earth (12/05/26), the type Rock and Ground are merging into. Looks exactly like Ground. */
+.typetile-Earth {
+	background-color: #915121;
+}
+.typeicon-Earth {
+	background: scroll #915121 url(https://play.pokemonshowdown.com/sprites/typeicons/Ground.png) no-repeat 2px center / 16px;
+}

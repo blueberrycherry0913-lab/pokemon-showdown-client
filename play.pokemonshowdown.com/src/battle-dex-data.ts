@@ -51,7 +51,9 @@ export const FANGAME_FORMAT_BASES: { [id: string]: string } = {
 	gen9testingstandard: 'gen9championsnationaldex',
 };
 /** Types that only exist in the fan game: their flat type label lives in fangame/types, not on the official site */
-export const FANGAME_TYPES = ['Cosmic'];
+export const FANGAME_TYPES = ['Cosmic', 'Earth'];
+/** Types that still exist in battle but are hidden from the fan game's type chart view (merged into Earth) */
+export const FANGAME_HIDDEN_TYPES = ['Rock', 'Ground'];
 /** URL of a type's flat 32x14 label image */
 export function typeIconSrc(type: string) {
 	if (FANGAME_TYPES.includes(type)) return `fangame/types/${type}.png`;

@@ -15,8 +15,8 @@
 
 import { PS, PSRoom, type RoomID, type RoomOptions } from "./client-main";
 import { PSIcon, PSPanelWrapper, PSRoomPanel } from "./panels";
-import { Dex, type ID, type ModdedDex } from "./battle-dex";
-import { FANGAME_TYPES } from "./battle-dex-data";
+import { Dex, toID, type ID, type ModdedDex } from "./battle-dex";
+import { FANGAME_HIDDEN_TYPES, FANGAME_TYPES } from "./battle-dex-data";
 
 export class AbilityDexRoom extends PSRoom {
 	override readonly classType: string = 'abilitydex';
@@ -111,16 +111,23 @@ function typeIcon(type: string, scale: number) {
 	</span>;
 }
 
-/** Damage multiplier of each attacking type against a Pokemon with these types */
+/**
+ * Damage multiplier of each attacking type against a Pokemon with these types.
+ * Fan game view: the fan game's own chart, without the types being merged away (Rock, Ground).
+ * Canon view: the official chart, without the fan game's new types (Cosmic, Earth).
+ */
 function typeMatchups(types: readonly string[], canon: boolean) {
+	const fanChart = window.BattleTeambuilderTable?.fangame?.typeChart as
+		{ [id: string]: { damageTaken: { [type: string]: number } } } | undefined;
 	const result: { type: string, mult: number }[] = [];
 	for (const attacker of Dex.types.names()) {
-		// the canon chart has no fan game types (Cosmic), neither attacking nor defending
-		if (canon && FANGAME_TYPES.includes(attacker)) continue;
+		if (canon ? FANGAME_TYPES.includes(attacker) : FANGAME_HIDDEN_TYPES.includes(attacker)) continue;
 		let mult = 1;
 		for (const defender of types) {
 			if (canon && FANGAME_TYPES.includes(defender)) continue;
-			switch (Dex.types.get(defender).damageTaken?.[attacker]) {
+			const damageTaken = (!canon && fanChart?.[toID(defender)]?.damageTaken) ||
+				Dex.types.get(defender).damageTaken;
+			switch (damageTaken?.[attacker]) {
 			case 1: mult *= 2; break;
 			case 2: mult *= 0.5; break;
 			case 3: mult = 0; break;

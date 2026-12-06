@@ -1328,6 +1328,13 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 		// the fan game mod isn't built above (no learnsets/tiers of its own): borrow Champions' tiers
 		BattleTeambuilderTable[mod] ||= { overrideTier: BattleTeambuilderTable['champions'].overrideTier };
 
+		if (mod === 'fangame') {
+			// the fan game's own type chart (its matchups differ from the official one)
+			const typeChart = {};
+			for (const id in modData.TypeChart) typeChart[id] = { damageTaken: modData.TypeChart[id].damageTaken };
+			BattleTeambuilderTable[mod].typeChart = typeChart;
+		}
+
 		const overrideSpeciesData = {};
 		BattleTeambuilderTable[mod].overrideSpeciesData = overrideSpeciesData;
 		for (const id in modData.Pokedex) {

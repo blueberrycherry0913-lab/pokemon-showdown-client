@@ -66,11 +66,7 @@ const CARD_STYLE = 'padding:12px 16px;border:1px solid #888;border-radius:8px;' 
 const STAT_ROWS: [Dex.StatName, string][] = [
 	['hp', 'HP'], ['atk', 'Atk'], ['def', 'Def'], ['spa', 'SpA'], ['spd', 'SpD'], ['spe', 'Spe'],
 ];
-/** style of the little two-button toggles (Stats/Comparison, Fan game/Canon) */
-function toggleStyle(active: boolean) {
-	return 'padding:4px 14px;font-size:12pt;' + (active ? 'font-weight:bold;box-shadow:inset 0 0 0 2px #7bf' : '');
-}
-/** the single On/Off button: translucent green outline when on, translucent red when off */
+/** the one-button toggles (Stats/Comparison, Fan game/Canon, Abilities On/Off): translucent green outline for the default, red for the other */
 function onOffStyle(on: boolean) {
 	return 'padding:4px 14px;font-size:12pt;font-weight:bold;box-shadow:inset 0 0 0 2px ' +
 		(on ? 'rgba(80,200,90,0.7)' : 'rgba(230,70,70,0.7)');
@@ -182,10 +178,10 @@ function stabMatchups(types: readonly string[], canon: boolean) {
 
 /** style of one tab of the matchup box (like a chat-room tab: the open one is raised and brighter) */
 function tabStyle(active: boolean) {
-	return 'padding:6px 18px;font-size:14pt;font-weight:bold;cursor:pointer;border:1px solid #888;' +
-		'border-bottom:' + (active ? '1px solid transparent' : '1px solid #888') + ';border-radius:8px 8px 0 0;' +
-		'margin-bottom:-1px;color:inherit;' +
-		(active ? 'background:rgba(255,255,255,0.22)' : 'background:rgba(127,127,127,0.15);opacity:0.75');
+	return 'padding:6px 20px;font-size:14pt;font-weight:bold;cursor:pointer;border:1px solid #888;' +
+		'border-bottom:' + (active ? '1px solid #4a4f5c' : '1px solid #888') + ';border-radius:8px 8px 0 0;' +
+		'margin-bottom:-1px;position:relative;color:inherit;' +
+		(active ? 'background:#4a4f5c' : 'background:rgba(127,127,127,0.25);opacity:0.8');
 }
 
 const MATCHUP_ROWS: [number, string, string][] = [
@@ -278,34 +274,36 @@ class AbilityDexPanel extends PSRoomPanel<AbilityDexRoom> {
 		const offense = this.props.room.matchupTab === 'offense';
 		const matchups = offense ? stabMatchups(species.types, canon) :
 			typeMatchups(species.types, canon, withAbilities ? abilities : []);
-		return <div class="ability-dex-matchups" style={BOX_STYLE + ';flex:1 1 260px;min-width:240px'}>
-			<div style="display:flex;gap:4px;margin-bottom:10px;border-bottom:1px solid #888">
+		// the tabs sit on top of the box (like chat-room tabs); the two toggles are glued to its bottom corners
+		return <div class="ability-dex-matchups" style="flex:1 1 260px;min-width:240px;display:flex;flex-direction:column">
+			<div style="display:flex;gap:4px;padding-left:12px">
 				<button data-tab="defense" style={tabStyle(!offense)} onClick={this.switchTab}>Defense</button>
 				<button data-tab="offense" style={tabStyle(offense)} onClick={this.switchTab}>Offense</button>
 			</div>
-			{MATCHUP_ROWS.map(([mult, label, color]) => {
-				const types = matchups.filter(m => m.mult === mult);
-				if (!types.length) return null;
-				return <div style="display:flex;align-items:flex-start;gap:10px;margin:8px 0">
-					<strong style={`flex:0 0 44px;font-size:15pt;line-height:22px;color:${color}`}>{label}</strong>
-					<span style="flex:1 1 auto;display:flex;flex-wrap:wrap;gap:4px 6px">
-						{types.map(m => typeIcon(m.type, 1.2))}
-					</span>
-				</div>;
-			})}
-			<div style="margin-top:12px;display:flex;align-items:center;gap:6px">
-				<button class="button" data-canon="0" style={toggleStyle(!canon)} onClick={this.toggleChart}>
-					Fan game
-				</button>
-				<button class="button" data-canon="1" style={toggleStyle(canon)} onClick={this.toggleChart}>
-					Canon
-				</button>
-				{!canon && !offense && <span style="display:flex;align-items:center;gap:6px;margin-left:auto">
-					<span>Abilities:</span>
-					<button class="button" style={onOffStyle(withAbilities)} onClick={this.toggleAbilities}>
-						{withAbilities ? 'On' : 'Off'}
+			<div style={BOX_STYLE + ';flex:1 1 auto;display:flex;flex-direction:column;border-top-left-radius:0'}>
+				<div style="flex:1 1 auto">
+					{MATCHUP_ROWS.map(([mult, label, color]) => {
+						const types = matchups.filter(m => m.mult === mult);
+						if (!types.length) return null;
+						return <div style="display:flex;align-items:flex-start;gap:12px;margin:12px 0">
+							<strong style={`flex:0 0 56px;font-size:19pt;line-height:28px;color:${color}`}>{label}</strong>
+							<span style="flex:1 1 auto;display:flex;flex-wrap:wrap;gap:8px 10px">
+								{types.map(m => typeIcon(m.type, 1.55))}
+							</span>
+						</div>;
+					})}
+				</div>
+				<div style="margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:6px">
+					<button class="button" style={onOffStyle(!canon)} onClick={this.toggleChart}>
+						{canon ? 'Canon' : 'Fan game'}
 					</button>
-				</span>}
+					{!canon && !offense && <span style="display:flex;align-items:center;gap:6px">
+						<span>Abilities:</span>
+						<button class="button" style={onOffStyle(withAbilities)} onClick={this.toggleAbilities}>
+							{withAbilities ? 'On' : 'Off'}
+						</button>
+					</span>}
+				</div>
 			</div>
 		</div>;
 	}
@@ -317,10 +315,8 @@ class AbilityDexPanel extends PSRoomPanel<AbilityDexRoom> {
 		this.props.room.update(null);
 	};
 
-	toggleChart = (ev: Event) => {
-		const canon = (ev.currentTarget as HTMLElement).getAttribute('data-canon') === '1';
-		if (canon === this.props.room.canonChart) return;
-		this.props.room.canonChart = canon;
+	toggleChart = () => {
+		this.props.room.canonChart = !this.props.room.canonChart;
 		this.props.room.update(null);
 	};
 
@@ -329,10 +325,8 @@ class AbilityDexPanel extends PSRoomPanel<AbilityDexRoom> {
 		this.props.room.update(null);
 	};
 
-	toggleCompare = (ev: Event) => {
-		const compare = (ev.currentTarget as HTMLElement).getAttribute('data-compare') === '1';
-		if (compare === this.props.room.compare) return;
-		this.props.room.compare = compare;
+	toggleCompare = () => {
+		this.props.room.compare = !this.props.room.compare;
 		this.props.room.update(null);
 	};
 
@@ -379,11 +373,8 @@ class AbilityDexPanel extends PSRoomPanel<AbilityDexRoom> {
 				)}
 			</div>
 			<div style="margin-top:12px;display:flex;gap:6px">
-				<button class="button" data-compare="0" style={toggleStyle(!compare)} onClick={this.toggleCompare}>
-					Stats
-				</button>
-				<button class="button" data-compare="1" style={toggleStyle(compare)} onClick={this.toggleCompare}>
-					Comparison
+				<button class="button" style={onOffStyle(!compare)} onClick={this.toggleCompare}>
+					{compare ? 'Comparison' : 'Stats'}
 				</button>
 			</div>
 		</div>;

@@ -167,4 +167,30 @@
 
 	<script src="js/client-endload.js?"></script>
 
+	<script>
+		// Fan-game local testing: auto-login (see FANGAME_CHANGES.md, 2026-12-05).
+		// autologin.html#<profile> stores the profile name in localStorage. Credentials
+		// come from the gitignored config/testclient-key.js (SHOWDOWN_AUTO_LOGINS), so
+		// no password is ever in the repo. If either piece is missing, this does nothing.
+		(function () {
+			if (typeof SHOWDOWN_AUTO_LOGINS === 'undefined' || !window.PS) return;
+			var profile = localStorage.getItem('showdownAutoLogin');
+			var creds = profile && SHOWDOWN_AUTO_LOGINS[profile];
+			if (!creds) return;
+			var id = function (s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ''); };
+			var challstrSeenAt = 0, ticks = 0;
+			var timer = setInterval(function () {
+				ticks++;
+				if (PS.user.named && id(PS.user.name) === id(creds.username)) return clearInterval(timer);
+				if (ticks > 120) return clearInterval(timer); // give up after ~60s
+				if (!PS.user.challstr || PS.user.loggingIn) return;
+				if (!challstrSeenAt) { challstrSeenAt = Date.now(); return; }
+				// give the client's own session check ("upkeep") 2.5s to restore a saved login first
+				if (Date.now() - challstrSeenAt < 2500) return;
+				clearInterval(timer);
+				PS.user.changeNameWithPassword(creds.username, creds.password);
+			}, 500);
+		})();
+	</script>
+
 </body></html>

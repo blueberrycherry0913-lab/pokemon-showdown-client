@@ -31,9 +31,27 @@ Keep the **Current state** section below up to date as well.
 - Local clone is a fresh clone (2026-12-05) with `core.autocrlf=false`. There are no custom local files: no Air/Cosmic type icons, no autologin pages, and the default client config.
 - **Heads-up for the first data change:** stock `build-tools/build-indexes` (line ~17) clones **Smogon's** server (`github.com/smogon/pokemon-showdown`) into `caches/pokemon-showdown` to build teambuilder data, not our fork. That's fine while the fork equals Smogon. Once the server fork changes species, moves, or learnsets, point it at the fork (or the local server), and log that change.
 
+- **Test page in use: `testclient-new.html`** (Smogon's new Preact client; the user picked it over `testclient-old.html`). There's no plain `testclient.html` anymore: Smogon split it into `-old`/`-new` in 2026-05.
+- Auto-login for local testing: `autologin.html#<profile>` → `testclient-new.html` hook → credentials in the gitignored `config/testclient-key.js` (`SHOWDOWN_AUTO_LOGINS`, profiles `porygon`/`rotom`). Launch it with the Desktop bats (see the server log).
+
 ---
 
 ## Log
+
+### 2026-12-05 — Local auto-login for tester accounts + fix new client's local-server connection
+**Why:** one-click local testing as TesterPorygon / TesterRotom (single and two-window setups), rebuilt for the new client.
+**What changed:**
+1. **Auto-login hook** at the end of `testclient-new.html`. If `localStorage.showdownAutoLogin` names a profile in `SHOWDOWN_AUTO_LOGINS`, it waits for the server's challenge, then gives the client's own saved-session check 2.5s. If the page still isn't logged in as that account, it calls the client's own `PS.user.changeNameWithPassword`. It tries once, gives up after 60s, and does nothing if the profile or credentials file is missing.
+2. **`autologin.html`** (new): a tiny redirect page. `autologin.html?~~localhost:8000#porygon` stores the profile from the `#hash` (clears it if there's no hash) and opens `testclient-new.html` with the same `?query`. No secrets in it.
+3. **Bug fix in Smogon code**, `src/client-connection.ts` `directConnect()`: for plain-`http` servers it built `ws://localhost:undefined` because it read `server.httpport`, which `testclient-new.html?~~host:port` never sets. It now falls back to `server.port`, as `client-connection-worker.ts` already does.
+**Files:** `play.pokemonshowdown.com/testclient-new.html` (hook script before `</body>`), `play.pokemonshowdown.com/autologin.html` (new), `play.pokemonshowdown.com/src/client-connection.ts` (line ~137). Local only, gitignored: `config/testclient-key.js` (restored from the archive, keeping only `SHOWDOWN_AUTO_LOGINS`; the stale `POKEMON_SHOWDOWN_TESTCLIENT_KEY` sid was dropped so both windows can't end up on the same account).
+**Both teambuilders?:** n/a (login only, new client).
+**Server counterpart:** server log, same date (launcher script + admin accounts).
+**How to verify:** run Desktop `Showdown - TesterPorygon.bat`. The window should show "TesterPorygon" in the top-right within a few seconds. Tested without real passwords: the client connects to the local server and lists its rooms, the credentials file loads both profiles, and the hook (re-run with a dummy profile and a stubbed login call) fires exactly once after the challenge.
+**Notes / gotchas:**
+- Why the fallback fires at all: the new client loads its connection worker from the absolute path `/js/client-connection-worker.js`. We serve the client repo root (so `../config/testclient-key.js` resolves), which makes that path 404, so the worker fails and it falls back to `directConnect()`. That's harmless now.
+- Brave/Chrome must allow the login request to `play.pokemonshowdown.com`. The old client's equivalent worked this way before.
+- If a login fails (wrong password, account renamed), the normal login popup appears with the error.
 
 ### 2026-12-05 — Full local wipe: fresh re-clone from GitHub
 **Why:** a true ground-up reset with no leftovers; see the server log entry of the same date.

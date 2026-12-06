@@ -134,7 +134,9 @@ export class PSConnection {
 		if (this.worker) return; // must be one or the other
 
 		const server = PS.server;
-		const port = server.protocol === 'https' ? `:${server.port}` : `:${server.httpport!}`;
+		// Fan-game fix (FANGAME_CHANGES.md, 2026-12-05): plain-http servers (e.g. testclient-new.html?~~localhost:8000)
+		// have no httpport set, which produced ws://localhost:undefined. Fall back to port, as the worker does.
+		const port = server.protocol === 'https' ? `:${server.port}` : `:${server.httpport || server.port}`;
 		const url = `${server.protocol}://${server.host}${port}${server.prefix}`;
 
 		try {

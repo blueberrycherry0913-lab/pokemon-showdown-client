@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Auto-login redirect</title></head>
+<body>
+<script>
+	// Fan-game local testing (see FANGAME_CHANGES.md, 2026-12-05).
+	// Usage: autologin.html?~~localhost:8000#porygon
+	// Stores the profile name (from the #hash) in localStorage, then opens the new
+	// test client with the same ?query. testclient-new.html reads the profile and
+	// logs in using the gitignored config/testclient-key.js. No secrets in this file.
+	var profile = location.hash.slice(1);
+	if (profile) localStorage.setItem('showdownAutoLogin', profile);
+	else localStorage.removeItem('showdownAutoLogin');
+	location.replace('testclient-new.html' + location.search);
+</script>
+</body></html>

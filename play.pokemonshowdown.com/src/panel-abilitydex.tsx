@@ -47,13 +47,6 @@ export class AbilityDexRoom extends PSRoom {
 	}
 }
 
-const SLOT_LABELS: { [slot: string]: string } = {
-	0: '',
-	1: '',
-	H: 'Hidden',
-	S: 'Special',
-};
-
 class AbilityDexPanel extends PSRoomPanel<AbilityDexRoom> {
 	static readonly id = 'abilitydex';
 	static readonly routes = ['abilitydex'];
@@ -77,16 +70,15 @@ class AbilityDexPanel extends PSRoomPanel<AbilityDexRoom> {
 
 		const seen: { [name: string]: true } = {};
 		const rows = [];
-		for (const [slot, name] of Object.entries(species.abilities)) {
+		// Hidden/Special slots aren't labeled: the Hidden Ability mechanic is being retired
+		for (const name of Object.values(species.abilities)) {
 			if (!name || seen[name]) continue;
 			seen[name] = true;
 			const ability = dex.abilities.get(name);
 			// descriptions live in the (translatable) text data, not on the ability itself
 			const text = dex.text.get(ability);
-			const label = SLOT_LABELS[slot] ?? '';
 			rows.push(<li class="ability-dex-entry" key={name}>
 				<strong>{text.name || ability.name || name}</strong>
-				{label && <small class="ability-dex-tag"> ({label})</small>}
 				<div class="ability-dex-desc">{text.shortDesc || text.desc || 'No description.'}</div>
 			</li>);
 		}

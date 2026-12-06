@@ -447,7 +447,9 @@ export class TeamEditorState extends PSModel {
 		return !!(this.gen > 1 && !this.format.isLetsGo || set.item);
 	}
 	showAbility(set: Dex.PokemonSet) {
-		return !!(this.gen > 2 && !this.format.isLetsGo || set.ability);
+		// Fan game: the Ability box is removed (Pokemon can have many abilities; see the Ability-Dex panel).
+		// Was: !!(this.gen > 2 && !this.format.isLetsGo || set.ability)
+		return false;
 	}
 	getHPType(set: Dex.PokemonSet): Dex.TypeName {
 		if (set.hpType) return set.hpType as Dex.TypeName;
@@ -2953,8 +2955,8 @@ class TeamEditorForm extends preact.Component<{
 						<td rowSpan={2} class="set-stats"></td>
 					</tr>
 					<tr>
-						<td class="set-ability"></td>
-						<td class="set-item"></td>
+						{/* Fan game: no Ability box (abilities are shown in the Ability-Dex panel) */}
+						<td colSpan={2} class="set-item"></td>
 					</tr>
 				</table>
 			</div>;
@@ -3057,16 +3059,8 @@ class TeamEditorForm extends preact.Component<{
 					</td>
 				</tr>
 				<tr>
-					<td class="set-ability"><div class="border-collapse">
-						{editor.showAbility(set) && <label class="label">
-							{TL`Ability`} {}
-							{this.renderInput(
-								i, 'ability', set.ability, -1,
-								editor.gen <= 2 ? TL`(no ability)` : TL`(choose ability)`
-							)}
-						</label>}
-					</div></td>
-					<td class="set-item"><div class="border-collapse">
+					{/* Fan game: no Ability box; a Pokemon's abilities are shown in the Ability-Dex panel */}
+					<td colSpan={2} class="set-item"><div class="border-collapse">
 						{editor.showItem(set) && <>
 							{set.item && <PSIcon item={set.item} />}
 							<label class="label">

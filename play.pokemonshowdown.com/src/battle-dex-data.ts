@@ -50,6 +50,10 @@ export interface FormatData {
 export const FANGAME_FORMAT_BASES: { [id: string]: string } = {
 	gen9testingstandard: 'gen9championsnationaldex',
 };
+/** IVs the format's stat calculation uses: the fan game's formats have 0 IVs instead of 31 */
+export function fangameIV(formatid: string) {
+	return formatid in FANGAME_FORMAT_BASES ? 0 : 31;
+}
 export function fangameBaseFormat<T extends string>(id: T): T {
 	return (FANGAME_FORMAT_BASES[id] as T | undefined) || id;
 }

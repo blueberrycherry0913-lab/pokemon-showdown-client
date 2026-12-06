@@ -12,7 +12,7 @@ import { Pokemon, type Battle, type PPState, type ServerPokemon } from "./battle
 import { Dex, type ModdedDex, TL, toID, type ID } from "./battle-dex";
 import type { BattleScene } from "./battle-animations";
 import { BattleLog } from "./battle-log";
-import { Move, BattleNatures, fangameBaseFormat } from "./battle-dex-data";
+import { Move, BattleNatures, fangameBaseFormat, fangameIV } from "./battle-dex-data";
 import { BattleTextParser } from "./battle-text-parser";
 
 export class ModifiableValue {
@@ -1615,7 +1615,7 @@ export class BattleTooltips {
 			move = this.battle.dex.moves.get(moveName);
 			maxpp = (move.pp === 1 || move.noPPBoosts ? move.pp : move.pp * 8 / 5);
 			if (this.battle.gen < 3) maxpp = Math.min(61, maxpp);
-			if (this.battle.tier.includes('Champions')) {
+			if (this.battle.format.isChampions) {
 				let pp = move.pp > 20 ? 20 : move.pp;
 				maxpp = (pp === 1 || move.noPPBoosts) ? pp : (pp / 5 + 1) * 4;
 			}
@@ -1712,10 +1712,11 @@ export class BattleTooltips {
 			max = tr(tr(tr((2 * baseSpe + 31) * level / 100 + 5) * maxNatureMult) * tr((70 / 255 / 10 + 1) * 100) / 100);
 			if (tier.includes('No Restrictions')) max += 200;
 			else if (tier.includes('Random')) max += 20;
-		} else if (tier.includes('Champions')) {
-			ev0 = Dex.getChampionsStat('spe', baseSpe, 0, level);
-			ev84 = Dex.getChampionsStat('spe', baseSpe, 11, level);
-			ev252 = Dex.getChampionsStat('spe', baseSpe, 32, level);
+		} else if (this.battle.format.isChampions) {
+			const iv = fangameIV(this.battle.format.id);
+			ev0 = Dex.getChampionsStat('spe', baseSpe, 0, level, iv);
+			ev84 = Dex.getChampionsStat('spe', baseSpe, 11, level, iv);
+			ev252 = Dex.getChampionsStat('spe', baseSpe, 32, level, iv);
 			min = tr(minNatureMult * ev0);
 			max = tr(maxNatureMult * ev252);
 		} else if (gen < 3) {
@@ -2573,7 +2574,7 @@ export class BattleTooltips {
 			value.abilityModify(1.5, "Technician");
 		}
 		if (['psn', 'tox'].includes(pokemon.status) && move.category === 'Physical') {
-			value.abilityModify(this.battle.tier.includes('Champions') ? 2 : 1.5, "Toxic Boost");
+			value.abilityModify(this.battle.format.isChampions ? 2 : 1.5, "Toxic Boost");
 		}
 		if (['Rock', 'Ground', 'Steel'].includes(moveType) && this.battle.weather === 'sandstorm') {
 			if (value.tryAbility("Sand Force")) value.weatherModify(1.3, "Sandstorm", "Sand Force");
@@ -3631,13 +3632,13 @@ export class BattleStatGuesser {
 
 		if (stat === 'hp') {
 			if (baseStat === 1) return 1;
-			if (this.useStatPoints) return Dex.getChampionsStat(stat, baseStat, ev, level);
+			if (this.useStatPoints) return Dex.getChampionsStat(stat, baseStat, ev, level, fangameIV(this.formatid));
 			if (this.supportsAVs) return ~~(~~(2 * baseStat + iv + 100) * level / 100 + 10) + (ev || 0);
 			return ~~(~~(2 * baseStat + iv + ~~(ev / 4) + 100) * level / 100 + 10);
 		}
 		let val = ~~(~~(2 * baseStat + iv + ~~(ev / 4)) * level / 100 + 5);
 		if (this.useStatPoints) {
-			val = Dex.getChampionsStat(stat, baseStat, ev, level);
+			val = Dex.getChampionsStat(stat, baseStat, ev, level, fangameIV(this.formatid));
 		} else if (!this.supportsEVs) {
 			val = ~~(~~(2 * baseStat + iv) * level / 100 + 5);
 		}
@@ -3675,7 +3676,7 @@ export function BattleStatOptimizer(set: Dex.PokemonSet, formatid: ID) {
 		const baseStat = species.baseStats[stat];
 		const iv = set.ivs?.[stat] || 31;
 		let val = ~~(~~(2 * baseStat + iv + ~~(ev / 4)) * level / 100 + 5);
-		if (statPoints) val = Dex.getChampionsStat(stat, baseStat, ev, level);
+		if (statPoints) val = Dex.getChampionsStat(stat, baseStat, ev, level, fangameIV(formatid));
 		if (nature.plus === stat) {
 			val *= 1.1;
 		} else if (nature.minus === stat) {

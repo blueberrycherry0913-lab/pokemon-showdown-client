@@ -12,7 +12,7 @@ import { Dex, type ModdedDex, toID, type ID, PSUtils, TL } from "./battle-dex";
 import { Teams } from './battle-teams';
 import { DexSearch, type SearchRow, type SearchType } from "./battle-dex-search";
 import { PSSearchResults } from "./battle-searchresults";
-import { BattleNatures, type StatName } from "./battle-dex-data";
+import { BattleNatures, fangameIV, type StatName } from "./battle-dex-data";
 import { BattleStatGuesser, BattleStatOptimizer, BattleTooltips } from "./battle-tooltips";
 import { PSModel } from "./client-core";
 import { Net, PSLoginServer } from "./client-connection";
@@ -670,13 +670,13 @@ export class TeamEditorState extends PSModel {
 
 		if (stat === 'hp') {
 			if (baseStat === 1) return 1;
-			if (this.format.isChampions) return Dex.getChampionsStat(stat, baseStat, ev, level);
+			if (this.format.isChampions) return Dex.getChampionsStat(stat, baseStat, ev, level, fangameIV(this.format.id));
 			if (this.format.isLetsGo) return Math.trunc(Math.trunc(2 * baseStat + iv + 100) * level / 100 + 10) + ev;
 			return Math.trunc(Math.trunc(2 * baseStat + iv + Math.trunc(ev / 4) + 100) * level / 100 + 10);
 		}
 		let val = Math.trunc(Math.trunc(2 * baseStat + iv + Math.trunc(ev / 4)) * level / 100 + 5);
 		if (this.format.isChampions) {
-			val = Dex.getChampionsStat(stat, baseStat, ev, level);
+			val = Dex.getChampionsStat(stat, baseStat, ev, level, fangameIV(this.format.id));
 		} else if (this.format.isLetsGo) {
 			val = Math.trunc(Math.trunc(2 * baseStat + iv) * level / 100 + 5);
 		}

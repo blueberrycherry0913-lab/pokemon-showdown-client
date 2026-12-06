@@ -1325,6 +1325,8 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 		const modDex = Dex.mod(mod);
 		const modData = modDex.data;
 		const parentDex = Dex.forGen(modDex.gen);
+		// the fan game mod isn't built above (no learnsets/tiers of its own): borrow Champions' tiers
+		BattleTeambuilderTable[mod] ||= { overrideTier: BattleTeambuilderTable['champions'].overrideTier };
 
 		const overrideSpeciesData = {};
 		BattleTeambuilderTable[mod].overrideSpeciesData = overrideSpeciesData;
@@ -1363,6 +1365,13 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 					if (!overrideAbilityData[id]) overrideAbilityData[id] = {};
 					overrideAbilityData[id][key] = modEntry[key];
 				}
+			}
+			if (!parentEntry.exists && modEntry.exists) {
+				// an ability only this mod has (fan game): the client needs its basics too
+				if (!overrideAbilityData[id]) overrideAbilityData[id] = {};
+				overrideAbilityData[id].name = modEntry.name;
+				overrideAbilityData[id].num = modEntry.num;
+				overrideAbilityData[id].exists = true;
 			}
 		}
 

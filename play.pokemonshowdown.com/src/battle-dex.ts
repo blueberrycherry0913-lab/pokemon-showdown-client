@@ -1306,8 +1306,10 @@ export class ModdedDex {
 	constructor(modid: ID) {
 		this.modid = modid;
 		let gen = parseInt(modid.charAt(3), 10);
-		if (this.modid === 'champions') gen = 9;
-		if ((modid !== 'champions' && !modid.startsWith('gen')) || !gen) throw new Error("Unsupported modid");
+		if (this.modid === 'champions' || this.modid === 'fangame') gen = 9;
+		if ((modid !== 'champions' && modid !== 'fangame' && !modid.startsWith('gen')) || !gen) {
+			throw new Error("Unsupported modid");
+		}
 		this.gen = gen;
 	}
 	text: ClientDexText = {

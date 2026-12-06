@@ -69,6 +69,9 @@ export class TeamEditorState extends PSModel {
 	readonly = false;
 	fetching = false;
 	handleParentKeyDown?: (ev: KeyboardEvent) => boolean | void;
+	/** Fan game: called when a different Pokemon is selected (opens the Ability-Dex panel) */
+	onSelectPokemon?: (species: string, dex: ModdedDex) => void;
+	private lastSelectedPokemon = '';
 	private userSetsCache: Record<ID, { [species: string]: { [setName: string]: Dex.PokemonSet } }> = {};
 	constructor(team: Team) {
 		super();
@@ -89,6 +92,20 @@ export class TeamEditorState extends PSModel {
 		this.team.format = this.format.id;
 		this.dex = Dex.mod(this.format.mod);
 		this.gen = this.dex.gen;
+	}
+
+	/**
+	 * Fan game: tell `onSelectPokemon` when a different Pokemon is selected
+	 * (a set is opened, or the open set's species changes). Re-selecting the
+	 * same Pokemon after closing it counts as a new selection.
+	 */
+	reportSelectedPokemon() {
+		if (!this.onSelectPokemon) return;
+		const species = this.innerFocus ? this.sets[this.innerFocus.setIndex]?.species : '';
+		const key = species ? `${this.innerFocus!.setIndex}:${this.dex.modid}:${species}` : '';
+		if (key === this.lastSelectedPokemon) return;
+		this.lastSelectedPokemon = key;
+		if (species) this.onSelectPokemon(species, this.dex);
 	}
 
 	stringifyFocus(focus: FocusState | null): string {
@@ -2371,6 +2388,7 @@ class TeamEditorForm extends preact.Component<{
 	override componentDidUpdate() {
 		this.finishFocusAnimation();
 		const { editor } = this.props;
+		editor.reportSelectedPokemon();
 		const focus = this.pendingFocus;
 		if (focus) {
 			const focusValue = editor.stringifyFocus(focus);

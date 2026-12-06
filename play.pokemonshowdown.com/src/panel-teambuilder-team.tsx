@@ -10,6 +10,7 @@ import { PSPanelWrapper, PSRoomPanel } from "./panels";
 import { TL, toID, type ID } from "./battle-dex";
 import { BattleLog } from "./battle-log";
 import { TeamEditor, type TeamEditorState } from "./battle-team-editor";
+import { AbilityDexRoom } from "./panel-abilitydex";
 import { Net, PSLoginServer } from "./client-connection";
 import { Teams } from "./battle-teams";
 import { CopyableURLBox } from "./panel-chat";
@@ -375,7 +376,11 @@ class TeamPanel extends PSRoomPanel<TeamRoom> {
 			<TeamEditor
 				team={team} onChange={this.save} readOnly={!!team.teamid && !team.uploadedPackedTeam} resources={this.renderResources()}
 				narrow={room.width < 550}
-				editorRef={(editor: TeamEditorState) => { room.editor = editor; }}
+				editorRef={(editor: TeamEditorState) => {
+					room.editor = editor;
+					// Fan game: selecting a Pokemon shows its abilities in the Ability-Dex panel
+					editor.onSelectPokemon = (species, dex) => AbilityDexRoom.showPokemon(species, dex);
+				}}
 			>
 				{!!(team.packedTeam && team.format.length > 4) && <p>
 					<button data-cmd="/validate" class="button"><i class="fa fa-check"></i> {TL`[Validate]`}</button>

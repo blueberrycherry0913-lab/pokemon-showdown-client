@@ -47,6 +47,12 @@ export class AbilityDexRoom extends PSRoom {
 	}
 }
 
+// Cards fill the panel's width: as many columns as fit, so fewer or more abilities just reflow
+const LIST_STYLE = 'list-style:none;margin:0;padding:0;display:grid;' +
+	'grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px';
+const CARD_STYLE = 'padding:12px 16px;border:1px solid #888;border-radius:8px;' +
+	'background:rgba(127,127,127,0.15);box-shadow:0 1px 3px rgba(0,0,0,0.3)';
+
 class AbilityDexPanel extends PSRoomPanel<AbilityDexRoom> {
 	static readonly id = 'abilitydex';
 	static readonly routes = ['abilitydex'];
@@ -77,21 +83,25 @@ class AbilityDexPanel extends PSRoomPanel<AbilityDexRoom> {
 			const ability = dex.abilities.get(name);
 			// descriptions live in the (translatable) text data, not on the ability itself
 			const text = dex.text.get(ability);
-			rows.push(<li class="ability-dex-entry" key={name}>
-				<strong>{text.name || ability.name || name}</strong>
-				<div class="ability-dex-desc">{text.shortDesc || text.desc || 'No description.'}</div>
+			rows.push(<li class="ability-dex-entry" key={name} style={CARD_STYLE}>
+				<strong style="display:block;font-size:20pt;margin-bottom:8px">{text.name || ability.name || name}</strong>
+				<div class="ability-dex-desc" style="font-size:14pt;line-height:1.4">
+					{text.desc || text.shortDesc || 'No description.'}
+				</div>
 			</li>);
 		}
 
 		return <>
-			<h2 class="ability-dex-species">
+			<h2 class="ability-dex-species" style="font-size:24pt">
 				<span class="picon" style={Dex.getPokemonIcon(species.name) + ';display:inline-block;vertical-align:middle'}></span> {}
 				{species.name}
 			</h2>
-			<p class="ability-dex-count">
-				{rows.length} {rows.length === 1 ? 'ability' : 'abilities'}
+			<p class="ability-dex-count" style="font-size:16pt;font-weight:bold">
+				{rows.length} {rows.length === 1 ? 'Ability' : 'Abilities'}
 			</p>
-			{rows.length ? <ul class="ability-dex-list">{rows}</ul> : <p class="ability-dex-empty">No abilities.</p>}
+			{rows.length ?
+				<ul class="ability-dex-list" style={LIST_STYLE}>{rows}</ul> :
+				<p class="ability-dex-empty">No abilities.</p>}
 		</>;
 	}
 

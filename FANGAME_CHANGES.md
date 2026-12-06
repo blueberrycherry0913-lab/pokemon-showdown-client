@@ -38,6 +38,15 @@ Keep the **Current state** section below up to date as well.
 
 ## Log
 
+### 2026-12-05 — Dark mode is the default theme
+**Why:** the user prefers dark mode as the custom client's default look.
+**What changed:** the new client's default theme is now `dark` instead of `light`. It applies to anyone who hasn't explicitly picked a theme. A choice made in Options → Theme (Light / Dark / System) is saved and still wins.
+**Files:** `play.pokemonshowdown.com/src/client-main.ts` (`PSPrefs.theme` default, line ~98).
+**Both teambuilders?:** n/a. This is the new client only; the old client (`testclient-old.html`) keeps its own default.
+**Server counterpart:** none.
+**How to verify:** open the client in a fresh browser profile (or one that never picked a theme). Panels are dark, and in the console `PS.prefs.theme === 'dark'` and `document.body.className === 'dark'`. Verified in-browser this way, with no `theme` key saved in `showdown_prefs`.
+**Notes / gotchas:** a profile that explicitly chose "Light" keeps light. Pick "Dark" in Options, or remove `theme` from `localStorage.showdown_prefs`.
+
 ### 2026-12-05 — Fixed "harbor" background for the custom client
 **Why:** an instantly recognizable look, so it's obvious at a glance that this is the custom client and not official Showdown.
 **What changed:**

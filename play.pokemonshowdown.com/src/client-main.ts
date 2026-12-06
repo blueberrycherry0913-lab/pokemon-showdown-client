@@ -95,7 +95,8 @@ class PSPrefs extends PSStreamModel<string | null> {
 	/**
 	 * The theme to use. "system" matches the theme of the system accessing the client.
 	 */
-	theme: 'light' | 'dark' | 'system' = 'light';
+	// Fan-game (FANGAME_CHANGES.md, 2026-12-05): dark mode is the default. An explicit choice in Options is saved and wins.
+	theme: 'light' | 'dark' | 'system' = 'dark';
 	/**
 	 * Disables animated GIFs, but keeps other animations enabled.
 	 * Workaround for a Chrome 64 bug with GIFs.

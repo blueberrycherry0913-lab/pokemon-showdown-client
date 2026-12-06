@@ -28,11 +28,25 @@ Keep the **Current state** section below up to date as well.
 ## Current state
 
 - Fork is stock Smogon. No custom UI, data, or sprites yet.
-- Local gitignored files that aren't in git: client `config/config.js`, `config/testclient-key.js`, and `play.pokemonshowdown.com/autologin-*.html`.
+- Local clone is a fresh clone (2026-12-05) with `core.autocrlf=false`. There are no custom local files: no Air/Cosmic type icons, no autologin pages, and the default client config.
+- **Heads-up for the first data change:** stock `build-tools/build-indexes` (line ~17) clones **Smogon's** server (`github.com/smogon/pokemon-showdown`) into `caches/pokemon-showdown` to build teambuilder data, not our fork. That's fine while the fork equals Smogon. Once the server fork changes species, moves, or learnsets, point it at the fork (or the local server), and log that change.
 
 ---
 
 ## Log
+
+### 2026-12-05 — Full local wipe: fresh re-clone from GitHub
+**Why:** a true ground-up reset with no leftovers; see the server log entry of the same date.
+**What changed:**
+- The old local folder was deleted and replaced with a fresh `git clone` of the fork, plus an `upstream` remote (Smogon).
+- The old gitignored files (type icons, autologin pages, client config, generated data) went to the archive first (`client-local/`).
+- Set `core.autocrlf=false` locally. With CRLF line endings, `build-tools/translations.mts` throws "maps to missing region" errors during `node build full`.
+- Rebuilt with `npm ci` + `node build full` (succeeds).
+**Files:** none in the repo (local setup only); this log entry.
+**Both teambuilders?:** n/a.
+**Server counterpart:** server log, same date.
+**How to verify:** `node build full` completes and shows `Updating cachebuster and URLs... DONE`. Running `git config core.autocrlf` should print `false`.
+**Notes / gotchas:** on any future fresh clone on Windows, run `git config core.autocrlf false` and re-checkout before building.
 
 ### 2026-12-05 — Fresh start: reset fork to upstream Smogon
 **Why:** starting over from a clean base after a long break; see the server log entry of the same date.

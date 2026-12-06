@@ -184,6 +184,14 @@ function tabStyle(active: boolean) {
 		(active ? 'background:#4a4f5c' : 'background:rgba(127,127,127,0.25);opacity:0.8');
 }
 
+/** the Abilities on/off switch, drawn as a tab at the top right of the matchup box: green outline = on, red = off */
+function abilitiesTabStyle(on: boolean) {
+	return 'margin-left:auto;padding:6px 20px;font-size:14pt;font-weight:bold;cursor:pointer;' +
+		'border:1px solid #888;border-bottom:1px solid #888;border-radius:8px 8px 0 0;margin-bottom:-1px;' +
+		'position:relative;color:inherit;background:rgba(127,127,127,0.25);' +
+		'box-shadow:inset 0 0 0 2px ' + (on ? 'rgba(80,200,90,0.7)' : 'rgba(230,70,70,0.7)');
+}
+
 const MATCHUP_ROWS: [number, string, string][] = [
 	[4, '4×', 'hsl(0,85%,45%)'],
 	[2, '2×', 'hsl(30,85%,52%)'],
@@ -216,6 +224,9 @@ class AbilityDexPanel extends PSRoomPanel<AbilityDexRoom> {
 
 		// Canon view: the official typing, base stats and matchups of this Pokemon (abilities stay the fan game's)
 		const shown = room.canonChart ? Dex.species.get(species.name) : species;
+		const abilityTable = window.BattleTeambuilderTable?.fangame?.abilityTypeMatchups as
+			{ [id: string]: unknown } | undefined;
+		const typeAbilities = !room.canonChart && room.withAbilities && room.matchupTab === 'defense';
 		const seen: { [name: string]: true } = {};
 		const rows = [];
 		// Hidden/Special slots aren't labeled: the Hidden Ability mechanic is being retired
@@ -225,7 +236,12 @@ class AbilityDexPanel extends PSRoomPanel<AbilityDexRoom> {
 			const ability = dex.abilities.get(name);
 			// descriptions live in the (translatable) text data, not on the ability itself
 			const text = dex.text.get(ability);
-			rows.push(<li class="ability-dex-entry" key={name} style={CARD_STYLE}>
+			// an ability that is changing the type chart (and the chart is showing it) glows green
+			const changesChart = typeAbilities && !!abilityTable?.[toID(name)];
+			rows.push(<li
+				class="ability-dex-entry" key={name}
+				style={CARD_STYLE + (changesChart ? ';border-color:rgba(80,200,90,0.9);box-shadow:0 0 12px rgba(80,200,90,0.7)' : '')}
+			>
 				<strong style="display:block;font-size:20pt;margin-bottom:8px">{text.name || ability.name || name}</strong>
 				<div class="ability-dex-desc" style="font-size:14pt;line-height:1.4">
 					{text.desc || text.shortDesc || 'No description.'}
@@ -281,9 +297,14 @@ class AbilityDexPanel extends PSRoomPanel<AbilityDexRoom> {
 			class="ability-dex-matchups" style={BOX_STYLE + ';flex:1 1 260px;min-width:240px;position:relative;' +
 				'min-height:300px;display:flex;flex-direction:column'}
 		>
-			<div style="position:absolute;left:14px;bottom:100%;display:flex;gap:4px">
+			<div style="position:absolute;left:14px;right:14px;bottom:100%;display:flex;gap:4px">
 				<button data-tab="defense" style={tabStyle(!offense)} onClick={this.switchTab}>Defense</button>
 				<button data-tab="offense" style={tabStyle(offense)} onClick={this.switchTab}>Offense</button>
+				{!canon && !offense && <button
+					style={abilitiesTabStyle(withAbilities)} onClick={this.toggleAbilities}
+				>
+					Abilities
+				</button>}
 			</div>
 			<div style="flex:1 1 auto">
 				{MATCHUP_ROWS.map(([mult, label, color]) => {
@@ -296,14 +317,6 @@ class AbilityDexPanel extends PSRoomPanel<AbilityDexRoom> {
 						</span>
 					</div>;
 				})}
-			</div>
-			<div style="margin-top:12px;display:flex;align-items:center;justify-content:flex-end;min-height:30px">
-				{!canon && !offense && <span style="display:flex;align-items:center;gap:6px">
-					<span>Abilities:</span>
-					<button class="button" style={onOffStyle(withAbilities)} onClick={this.toggleAbilities}>
-						{withAbilities ? 'On' : 'Off'}
-					</button>
-				</span>}
 			</div>
 		</div>;
 	}

@@ -2,7 +2,7 @@
  * Pokedex Panel (fan game, 12/05/26; started as the "Ability-Dex")
  *
  * A right-side panel for the Pokemon selected in the teambuilder: animated sprite,
- * base stats (with a Compare toggle against the official stats) and every ability.
+ * base stats (with a Comparison toggle against the official stats) and every ability.
  * In the fan game, Pokemon can have many abilities active at once, so the
  * teambuilder shows them here instead of making you pick one.
  *
@@ -26,7 +26,7 @@ export class AbilityDexRoom extends PSRoom {
 	/** show the official (canon) type chart's matchups instead of the fan game's */
 	canonChart = false;
 	/** fan game chart only: apply the Pokemon's "Type Reduction" abilities (e.g. Thick Fat) to the matchups */
-	withAbilities = false;
+	withAbilities = true;
 	/** mod of the team's format (e.g. 'champions'), so abilities come from the right data */
 	mod = '';
 	// eslint-disable-next-line no-useless-constructor
@@ -64,9 +64,14 @@ const CARD_STYLE = 'padding:12px 16px;border:1px solid #888;border-radius:8px;' 
 const STAT_ROWS: [Dex.StatName, string][] = [
 	['hp', 'HP'], ['atk', 'Atk'], ['def', 'Def'], ['spa', 'SpA'], ['spd', 'SpD'], ['spe', 'Spe'],
 ];
-/** style of the little two-button toggles (Stats/Compare, Fan game/Canon) */
+/** style of the little two-button toggles (Stats/Comparison, Fan game/Canon) */
 function toggleStyle(active: boolean) {
 	return 'padding:4px 14px;font-size:12pt;' + (active ? 'font-weight:bold;box-shadow:inset 0 0 0 2px #7bf' : '');
+}
+/** the single On/Off button: translucent green outline when on, translucent red when off */
+function onOffStyle(on: boolean) {
+	return 'padding:4px 14px;font-size:12pt;font-weight:bold;box-shadow:inset 0 0 0 2px ' +
+		(on ? 'rgba(80,200,90,0.7)' : 'rgba(230,70,70,0.7)');
 }
 const BST_STYLE = 'display:flex;align-items:center;gap:10px;margin-top:10px;padding-top:8px;' +
 	'border-top:1px solid #888;font-size:16pt';
@@ -234,26 +239,9 @@ class AbilityDexPanel extends PSRoomPanel<AbilityDexRoom> {
 		const abilities = Object.values(species.abilities).filter((name, i, all) => all.indexOf(name) === i);
 		const matchups = typeMatchups(species.types, canon, withAbilities ? abilities : []);
 		return <div class="ability-dex-matchups" style={BOX_STYLE + ';flex:1 1 260px;min-width:240px'}>
-			<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+			<div style="margin-bottom:6px">
 				<strong style="font-size:16pt">Defenses</strong>
-				<span style="display:flex;gap:6px">
-					<button class="button" data-canon="0" style={toggleStyle(!canon)} onClick={this.toggleChart}>
-						Fan game
-					</button>
-					<button class="button" data-canon="1" style={toggleStyle(canon)} onClick={this.toggleChart}>
-						Canon
-					</button>
-				</span>
 			</div>
-			{!canon && <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
-				<span>Abilities:</span>
-				<button class="button" data-abil="0" style={toggleStyle(!withAbilities)} onClick={this.toggleAbilities}>
-					Off
-				</button>
-				<button class="button" data-abil="1" style={toggleStyle(withAbilities)} onClick={this.toggleAbilities}>
-					On
-				</button>
-			</div>}
 			{MATCHUP_ROWS.map(([mult, label, color]) => {
 				const types = matchups.filter(m => m.mult === mult);
 				if (!types.length) return null;
@@ -264,6 +252,20 @@ class AbilityDexPanel extends PSRoomPanel<AbilityDexRoom> {
 					</span>
 				</div>;
 			})}
+			<div style="margin-top:12px;display:flex;align-items:center;gap:6px">
+				<button class="button" data-canon="0" style={toggleStyle(!canon)} onClick={this.toggleChart}>
+					Fan game
+				</button>
+				<button class="button" data-canon="1" style={toggleStyle(canon)} onClick={this.toggleChart}>
+					Canon
+				</button>
+				{!canon && <span style="display:flex;align-items:center;gap:6px;margin-left:auto">
+					<span>Abilities:</span>
+					<button class="button" style={onOffStyle(withAbilities)} onClick={this.toggleAbilities}>
+						{withAbilities ? 'On' : 'Off'}
+					</button>
+				</span>}
+			</div>
 		</div>;
 	}
 
@@ -274,10 +276,8 @@ class AbilityDexPanel extends PSRoomPanel<AbilityDexRoom> {
 		this.props.room.update(null);
 	};
 
-	toggleAbilities = (ev: Event) => {
-		const on = (ev.currentTarget as HTMLElement).getAttribute('data-abil') === '1';
-		if (on === this.props.room.withAbilities) return;
-		this.props.room.withAbilities = on;
+	toggleAbilities = () => {
+		this.props.room.withAbilities = !this.props.room.withAbilities;
 		this.props.room.update(null);
 	};
 
@@ -335,12 +335,9 @@ class AbilityDexPanel extends PSRoomPanel<AbilityDexRoom> {
 					Stats
 				</button>
 				<button class="button" data-compare="1" style={toggleStyle(compare)} onClick={this.toggleCompare}>
-					Compare
+					Comparison
 				</button>
 			</div>
-			{compare && <p style="margin:8px 0 0;font-size:10pt;opacity:0.8">
-				Change from the official base stats.
-			</p>}
 		</div>;
 	}
 

@@ -14,7 +14,7 @@
  */
 
 import { PS, PSRoom, type RoomID, type RoomOptions } from "./client-main";
-import { PSPanelWrapper, PSRoomPanel } from "./panels";
+import { PSIcon, PSPanelWrapper, PSRoomPanel } from "./panels";
 import { Dex, type ID, type ModdedDex } from "./battle-dex";
 
 export class AbilityDexRoom extends PSRoom {
@@ -61,7 +61,7 @@ const STAT_ROWS: [Dex.StatName, string][] = [
 ];
 const BST_STYLE = 'display:flex;align-items:center;gap:10px;margin-top:10px;padding-top:8px;' +
 	'border-top:1px solid #888;font-size:16pt';
-const BOX_STYLE = 'padding:14px 18px;border:1px solid #888;border-radius:8px;' +
+const BOX_STYLE = 'box-sizing:border-box;padding:14px 18px;border:1px solid #888;border-radius:8px;' +
 	'background:rgba(127,127,127,0.15);box-shadow:0 1px 3px rgba(0,0,0,0.3)';
 
 /** Same hue scale as the teambuilder's stat bars: hsl hue 0 (red) to 180 (cyan) */
@@ -96,6 +96,39 @@ function changeColor(change: number) {
 function signed(n: number) {
 	return n > 0 ? `+${n}` : `${n}`;
 }
+
+/** The teambuilder's type icon (the rounded Pokemon HOME / Sword & Shield style one), `scale` times larger */
+function typeIcon(type: string, scale: number) {
+	return <span style={`display:inline-block;zoom:${scale};margin:2px 6px 2px 0;vertical-align:middle`}>
+		<PSIcon type={type} new />
+	</span>;
+}
+
+/** Damage multiplier of each attacking type against a Pokemon with these types */
+function typeMatchups(types: readonly string[]) {
+	const result: { type: string, mult: number }[] = [];
+	for (const attacker of Dex.types.names()) {
+		let mult = 1;
+		for (const defender of types) {
+			switch (Dex.types.get(defender).damageTaken?.[attacker]) {
+			case 1: mult *= 2; break;
+			case 2: mult *= 0.5; break;
+			case 3: mult = 0; break;
+			}
+		}
+		result.push({ type: attacker, mult });
+	}
+	return result;
+}
+
+const MATCHUP_ROWS: [number, string, string][] = [
+	[4, '4×', 'hsl(0,85%,45%)'],
+	[2, '2×', 'hsl(30,85%,52%)'],
+	[1, '1×', 'inherit'],
+	[0.5, '½×', 'hsl(120,60%,50%)'],
+	[0.25, '¼×', 'hsl(170,70%,50%)'],
+	[0, '0×', 'hsl(200,20%,65%)'],
+];
 
 class AbilityDexPanel extends PSRoomPanel<AbilityDexRoom> {
 	static readonly id = 'abilitydex';
@@ -139,15 +172,13 @@ class AbilityDexPanel extends PSRoomPanel<AbilityDexRoom> {
 			<h2 class="ability-dex-species" style="font-size:24pt">
 				{species.name} {}
 				<span style="vertical-align:middle">
-					{species.types.map(type => <img
-						src={Dex.resourcePrefix + `sprites/types/${type}.png`} alt={type}
-						width="32" height="14" style="margin-right:4px"
-					/>)}
+					{species.types.map(type => typeIcon(type, 1.8))}
 				</span>
 			</h2>
 			<div style="display:flex;flex-wrap:wrap;gap:16px;align-items:stretch;margin-bottom:16px">
 				{this.renderSprite(species)}
 				{this.renderStats(species)}
+				{this.renderMatchups(species)}
 			</div>
 			<p class="ability-dex-count" style="font-size:16pt;font-weight:bold">
 				{rows.length} {rows.length === 1 ? 'Ability' : 'Abilities'}
@@ -164,12 +195,27 @@ class AbilityDexPanel extends PSRoomPanel<AbilityDexRoom> {
 		const scale = 2;
 		return <div
 			class="ability-dex-sprite" style={BOX_STYLE +
-				';flex:0 0 auto;display:flex;align-items:center;justify-content:center;min-width:220px;min-height:220px'}
+				';flex:0 0 auto;display:flex;align-items:center;justify-content:center;min-width:200px;min-height:200px'}
 		>
 			<img
 				src={sprite.url} alt={species.name} width={Math.round(sprite.w * scale)}
 				height={Math.round(sprite.h * scale)} style="image-rendering:pixelated"
 			/>
+		</div>;
+	}
+
+	renderMatchups(species: Dex.Species) {
+		const matchups = typeMatchups(species.types);
+		return <div class="ability-dex-matchups" style={BOX_STYLE + ';flex:1 1 260px;min-width:240px'}>
+			<strong style="display:block;font-size:16pt;margin-bottom:6px">Defenses</strong>
+			{MATCHUP_ROWS.map(([mult, label, color]) => {
+				const types = matchups.filter(m => m.mult === mult);
+				if (!types.length) return null;
+				return <div style="display:flex;align-items:center;gap:10px;margin:6px 0">
+					<strong style={`width:44px;font-size:15pt;color:${color}`}>{label}</strong>
+					<span style="flex:1 1 auto">{types.map(m => typeIcon(m.type, 1.2))}</span>
+				</div>;
+			})}
 		</div>;
 	}
 
@@ -211,7 +257,7 @@ class AbilityDexPanel extends PSRoomPanel<AbilityDexRoom> {
 		const totalChange = total - canonTotal;
 		const tabStyle = (active: boolean) => 'padding:4px 14px;font-size:12pt;' +
 			(active ? 'font-weight:bold;box-shadow:inset 0 0 0 2px #7bf' : '');
-		return <div class="ability-dex-stats" style={BOX_STYLE + ';flex:1 1 320px;min-width:280px'}>
+		return <div class="ability-dex-stats" style={BOX_STYLE + ';flex:0 1 320px;min-width:260px'}>
 			{rows}
 			<div style={BST_STYLE}>
 				<em style="width:54px;font-style:normal;font-weight:bold">BST</em>

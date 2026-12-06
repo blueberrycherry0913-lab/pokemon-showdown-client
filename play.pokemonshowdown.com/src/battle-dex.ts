@@ -21,7 +21,7 @@
 import { Pokemon, type ServerPokemon } from "./battle";
 import {
 	BattleAvatarNumbers, BattleBaseSpeciesChart, BattlePokemonIconIndexes, BattlePokemonIconIndexesLeft,
-	Ability, Item, Move, Species, PureEffect, BattleFormat, typeIconSrc,
+	Ability, Item, Move, Species, PureEffect, BattleFormat, typeIconSrc, FANGAME_TYPE_RENAMES,
 	type FormatData, type ID, type NatureEffect, type Type,
 } from "./battle-dex-data";
 import type * as DexData from "./battle-dex-data";
@@ -849,6 +849,9 @@ export const Dex = new class implements ModdedDex {
 			if (this.types.namesCache) return this.types.namesCache;
 			const names = this.types.all().map(type => type.name as Dex.TypeName);
 			names.splice(names.indexOf('Stellar'), 1);
+			// alphabetical by the name shown to players (renamed and new fan game types included)
+			const shown = (n: string) => FANGAME_TYPE_RENAMES[n] || n;
+			names.sort((a, b) => (shown(a) < shown(b) ? -1 : 1));
 			if (names.length) this.types.namesCache = names;
 			return names;
 		},

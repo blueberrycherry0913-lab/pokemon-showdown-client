@@ -42,6 +42,18 @@ export interface FormatData {
 	effectType: 'Format';
 }
 
+/**
+ * Fan game: formats built on an official one. The client works out a format's rules
+ * (Champions stat points, National Dex legality, which data/tables to use) from its ID,
+ * so these formats are treated as their base format for that.
+ */
+export const FANGAME_FORMAT_BASES: { [id: string]: string } = {
+	gen9testingstandard: 'gen9championsnationaldex',
+};
+export function fangameBaseFormat<T extends string>(id: T): T {
+	return (FANGAME_FORMAT_BASES[id] as T | undefined) || id;
+}
+
 // note: can't be called "Format" because it conflicts with some ad code
 export class BattleFormat implements FormatData {
 	id: ID;
@@ -76,7 +88,8 @@ export class BattleFormat implements FormatData {
 	constructor(name: string, data?: FormatData) {
 		this.id = toID(name);
 		this.name = name;
-		const id = this.id;
+		// Fan game: flags come from the base format (e.g. Testing Standard -> Champions National Dex)
+		const id = fangameBaseFormat(this.id);
 		this.gen = !id ? Dex.gen : id.startsWith('gen') ? parseInt(id.charAt(3)) || Dex.gen : 6;
 		this.isLetsGo = id.includes('letsgo');
 		this.isNatDex = id.includes('nationaldex') || id.includes('natdex');

@@ -8,7 +8,7 @@ process.chdir(__dirname + '/..');
 
 fs.mkdirSync('play.pokemonshowdown.com/data', { recursive: true });
 
-// Fan-game (FANGAME_CHANGES.md, 2026-12-05): client data is built from OUR server fork on GitHub,
+// Fan-game (2026-12-05): client data is built from OUR server fork on GitHub,
 // not Smogon's, so the teambuilder/tooltips only show server changes that have been pushed.
 const SERVER_REPO = 'https://github.com/blueberrycherry0913-lab/pokemon-showdown.git';
 

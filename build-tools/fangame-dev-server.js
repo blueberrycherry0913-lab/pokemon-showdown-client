@@ -1,6 +1,6 @@
 'use strict';
 /**
- * Fan-game local dev server (see FANGAME_CHANGES.md, 2026-12-05).
+ * Fan-game local dev server (2026-12-05).
  *
  * Replaces `npx http-server -c-1` for local testing:
  *   1. Serves the client repo root as static files, with caching disabled

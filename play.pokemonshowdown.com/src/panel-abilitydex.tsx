@@ -27,6 +27,8 @@ export class AbilityDexRoom extends PSRoom {
 	canonChart = false;
 	/** fan game chart only: apply the Pokemon's "Type Reduction" abilities (e.g. Thick Fat) to the matchups */
 	withAbilities = true;
+	/** which tab of the type-matchup box is showing */
+	matchupTab: 'defense' | 'offense' = 'defense';
 	/** mod of the team's format (e.g. 'champions'), so abilities come from the right data */
 	mod = '';
 	// eslint-disable-next-line no-useless-constructor
@@ -150,6 +152,42 @@ function typeMatchups(types: readonly string[], canon: boolean, abilities: reado
 	return result;
 }
 
+/**
+ * Damage multiplier of a Pokemon's STAB attacks (one per type it has) against each defending type:
+ * the best result of its types. Same chart rules as typeMatchups (Fan game / Canon).
+ */
+function stabMatchups(types: readonly string[], canon: boolean) {
+	const fanChart = window.BattleTeambuilderTable?.fangame?.typeChart as
+		{ [id: string]: { damageTaken: { [type: string]: number } } } | undefined;
+	const stabTypes = types.filter(type => !(canon && FANGAME_TYPES.includes(type)));
+	const result: { type: string, mult: number }[] = [];
+	for (const defender of Dex.types.names()) {
+		if (canon ? FANGAME_TYPES.includes(defender) : FANGAME_HIDDEN_TYPES.includes(defender)) continue;
+		const damageTaken: { [type: string]: number } | undefined =
+			(!canon && fanChart?.[toID(defender)]?.damageTaken) || Dex.types.get(defender).damageTaken;
+		let best = stabTypes.length ? -1 : 1;
+		for (const attacker of stabTypes) {
+			let mult = 1;
+			switch (damageTaken?.[attacker]) {
+			case 1: mult = 2; break;
+			case 2: mult = 0.5; break;
+			case 3: mult = 0; break;
+			}
+			if (mult > best) best = mult;
+		}
+		result.push({ type: defender, mult: best });
+	}
+	return result;
+}
+
+/** style of one tab of the matchup box (like a chat-room tab: the open one is raised and brighter) */
+function tabStyle(active: boolean) {
+	return 'padding:6px 18px;font-size:14pt;font-weight:bold;cursor:pointer;border:1px solid #888;' +
+		'border-bottom:' + (active ? '1px solid transparent' : '1px solid #888') + ';border-radius:8px 8px 0 0;' +
+		'margin-bottom:-1px;color:inherit;' +
+		(active ? 'background:rgba(255,255,255,0.22)' : 'background:rgba(127,127,127,0.15);opacity:0.75');
+}
+
 const MATCHUP_ROWS: [number, string, string][] = [
 	[4, '4×', 'hsl(0,85%,45%)'],
 	[2, '2×', 'hsl(30,85%,52%)'],
@@ -237,10 +275,13 @@ class AbilityDexPanel extends PSRoomPanel<AbilityDexRoom> {
 		const canon = this.props.room.canonChart;
 		const withAbilities = !canon && this.props.room.withAbilities;
 		const abilities = Object.values(species.abilities).filter((name, i, all) => all.indexOf(name) === i);
-		const matchups = typeMatchups(species.types, canon, withAbilities ? abilities : []);
+		const offense = this.props.room.matchupTab === 'offense';
+		const matchups = offense ? stabMatchups(species.types, canon) :
+			typeMatchups(species.types, canon, withAbilities ? abilities : []);
 		return <div class="ability-dex-matchups" style={BOX_STYLE + ';flex:1 1 260px;min-width:240px'}>
-			<div style="margin-bottom:6px">
-				<strong style="font-size:16pt">Defenses</strong>
+			<div style="display:flex;gap:4px;margin-bottom:10px;border-bottom:1px solid #888">
+				<button data-tab="defense" style={tabStyle(!offense)} onClick={this.switchTab}>Defense</button>
+				<button data-tab="offense" style={tabStyle(offense)} onClick={this.switchTab}>Offense</button>
 			</div>
 			{MATCHUP_ROWS.map(([mult, label, color]) => {
 				const types = matchups.filter(m => m.mult === mult);
@@ -259,7 +300,7 @@ class AbilityDexPanel extends PSRoomPanel<AbilityDexRoom> {
 				<button class="button" data-canon="1" style={toggleStyle(canon)} onClick={this.toggleChart}>
 					Canon
 				</button>
-				{!canon && <span style="display:flex;align-items:center;gap:6px;margin-left:auto">
+				{!canon && !offense && <span style="display:flex;align-items:center;gap:6px;margin-left:auto">
 					<span>Abilities:</span>
 					<button class="button" style={onOffStyle(withAbilities)} onClick={this.toggleAbilities}>
 						{withAbilities ? 'On' : 'Off'}
@@ -268,6 +309,13 @@ class AbilityDexPanel extends PSRoomPanel<AbilityDexRoom> {
 			</div>
 		</div>;
 	}
+
+	switchTab = (ev: Event) => {
+		const tab = (ev.currentTarget as HTMLElement).getAttribute('data-tab') as 'defense' | 'offense';
+		if (tab === this.props.room.matchupTab) return;
+		this.props.room.matchupTab = tab;
+		this.props.room.update(null);
+	};
 
 	toggleChart = (ev: Event) => {
 		const canon = (ev.currentTarget as HTMLElement).getAttribute('data-canon') === '1';

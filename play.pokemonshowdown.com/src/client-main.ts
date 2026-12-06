@@ -109,7 +109,8 @@ class PSPrefs extends PSStreamModel<string | null> {
 
 	/* Graphics Preferences */
 	noanim: boolean | null = null;
-	bwgfx: boolean | null = null;
+	// Fan-game (FANGAME_CHANGES.md, 2026-12-05): 2D sprites are the default. Unticking it in Options is saved and wins.
+	bwgfx: boolean | null = true;
 	nopastgens: boolean | null = null;
 
 	/* Chat Preferences */

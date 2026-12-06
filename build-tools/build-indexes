@@ -1464,6 +1464,11 @@ process.stdout.write("Building `data/moves,items,abilities,typechart,learnsets.j
 
 {
 	const TypeChart = requireNoCache('../caches/pokemon-showdown/dist/data/typechart.js').TypeChart;
+	// Fan game: types that only exist in the fangame mod (e.g. Cosmic) are added to the type list
+	const fangameTypes = Dex.mod('fangame').data.TypeChart;
+	for (const id in fangameTypes) {
+		if (!(id in TypeChart)) TypeChart[id] = fangameTypes[id];
+	}
 	const buf = 'exports.BattleTypeChart = ' + es3stringify(TypeChart) + ';';
 	fs.writeFileSync('play.pokemonshowdown.com/data/typechart.js', buf);
 }

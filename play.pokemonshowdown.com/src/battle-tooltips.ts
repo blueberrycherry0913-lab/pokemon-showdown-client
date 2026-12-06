@@ -2987,6 +2987,19 @@ export class BattleTooltips {
 		hidePossible?: boolean
 	) {
 		let text = '';
+		// Fan game: with "All Abilities Active", every Pokemon has all of its abilities at once,
+		// so list them all instead of one (known or guessed) ability.
+		if (this.battle.rules['All Abilities Active']) {
+			const speciesForme = clientPokemon?.getSpeciesForme() || serverPokemon?.speciesForme || '';
+			const species = this.battle.dex.species.get(speciesForme);
+			if (species.exists) {
+				const names = Object.values(species.abilities).filter((name, i, all) => name && all.indexOf(name) === i);
+				if (names.length) {
+					return '<small>Abilities: </small>' +
+						names.map(name => TL(this.battle.dex.abilities.get(name))).join(', ').replace(/Download/g, 'Down<!-- -->load');
+				}
+			}
+		}
 		const abilityData = this.getPokemonAbilityData(clientPokemon, serverPokemon);
 		if (!isActive) {
 			// for switch tooltips, only show the original ability

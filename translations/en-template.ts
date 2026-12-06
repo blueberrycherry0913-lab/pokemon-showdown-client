@@ -616,7 +616,7 @@ export const translations: TranslationCatalog = {
 
 	// TRANSLATORS: for the team editor
 	"[Add Pokémon]": null,
-	"(choose ability)": null,
+	"(choose ability)": null, // NOT USED
 	"Details": null,
 	// TRANSLATORS: These two are for Hidden Power type
 	// TRANSLATORS: They're both designed to take up very little width, so keep that in mind

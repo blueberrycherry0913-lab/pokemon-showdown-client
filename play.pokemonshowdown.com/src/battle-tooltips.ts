@@ -1012,7 +1012,15 @@ export class BattleTooltips {
 			}
 			text += `<p><small>${TL.label(hpName)}</small>${Pokemon.getHPText(pokemon, this.battle.reportExactHP)}${exacthp}${status}`;
 			if (clientPokemon) {
-				if (pokemon.status === 'tox') {
+				if (this.battle.dex.modid === 'fangame' && (pokemon.status === 'tox' || pokemon.status === 'psn')) {
+					// fan game: flat damage every Turn (Poison 5%, Toxic 15%), no escalation
+					const percent = pokemon.status === 'tox' ? 15 : 5;
+					if (pokemon.ability === 'Poison Heal' || pokemon.ability === 'Magic Guard') {
+						text += ` <small>Would take if ability removed: ${percent}%</small>`;
+					} else {
+						text += ` Damage per Turn: ${percent}%`;
+					}
+				} else if (pokemon.status === 'tox') {
 					if (pokemon.ability === 'Poison Heal' || pokemon.ability === 'Magic Guard') {
 						const percent = Math.floor(100 / 16 * Math.min(clientPokemon.statusData.toxicTurns + 1, 15));
 						text += ` <small>${TL`Would take if ability removed: ${percent}%`}</small>`;
@@ -1629,12 +1637,17 @@ export class BattleTooltips {
 
 			if (!hasModifiedStat) return buf;
 
-			if (this.battle.dex.modid === 'fangame' && !BattleTooltips.altHeld) {
-				// fan game: base stats by default, the actual (modified) stats while Alt is held
-				return buf + '<p><small class="gray">(Hold Alt to see current stats)</small></p>';
+			if (this.battle.dex.modid === 'fangame') {
+				// fan game: base stats by default; while Alt is held the stats row is replaced by the actual
+				// (modified) stats, so there is only one row
+				if (!BattleTooltips.altHeld) {
+					return buf + '<p><small class="gray">(Hold Alt to see current stats)</small></p>';
+				}
+				buf = '<p>';
+			} else {
+				buf += `<p><small>${TL`(After stat modifiers:)`}</small></p>`;
+				buf += '<p>';
 			}
-			buf += `<p><small>${TL`(After stat modifiers:)`}</small></p>`;
-			buf += '<p>';
 		}
 
 		for (const statName of Dex.statNamesExceptHP) {

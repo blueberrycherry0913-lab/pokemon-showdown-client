@@ -1735,8 +1735,8 @@ export class Battle {
 		if (this.dex.modid !== 'fangame') return;
 		// [color (matches the stat-bar badge), name, what it does]
 		const info: { [status: string]: [string, string, string] } = {
-			psn: ['#A4009A', 'Poisoned', '5% HP/turn • −10% Def & SpD'],
-			tox: ['#A4009A', 'Toxic', '15% HP/turn • −25% Def & SpD'],
+			psn: ['#A4009A', 'Poisoned', '5% HP/Turn • −10% Def & SpD'],
+			tox: ['#A4009A', 'Toxic', '15% HP/Turn • −25% Def & SpD'],
 		};
 		const entry = info[status];
 		if (!entry || !this.scene.log.addDiv) return;

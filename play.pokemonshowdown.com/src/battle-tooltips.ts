@@ -1016,7 +1016,8 @@ export class BattleTooltips {
 				if (this.battle.dex.modid === 'fangame' && fanDamage[pokemon.status]) {
 					// fan game: flat damage every Turn (Poison 5%, Toxic 15%, Burn 5%, Scorch 10%), no escalation
 					const percent = fanDamage[pokemon.status];
-					if (pokemon.ability === 'Magic Guard' || (pokemon.ability === 'Poison Heal' && pokemon.status !== 'brn' && pokemon.status !== 'scr')) {
+					const poisonFamily = pokemon.status === 'psn' || pokemon.status === 'tox';
+					if (pokemon.ability === 'Magic Guard' || (pokemon.ability === 'Poison Heal' && poisonFamily)) {
 						text += ` <small>Would take if ability removed: ${percent}%</small>`;
 					} else {
 						text += ` Damage per Turn: ${percent}%`;

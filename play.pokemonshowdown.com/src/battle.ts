@@ -101,7 +101,7 @@ export class Pokemon implements PokemonDetails, PokemonHealth {
 	moddedType: Dex.TypeName[] = [];
 
 	boosts: { [stat: string]: number } = {};
-	status: Dex.StatusName | 'tox' | 'scr' | 'stun' | 'fsb' | '' | '???' = '';
+	status: Dex.StatusName | 'tox' | 'scr' | 'stun' | 'fsb' | 'spt' | 'cur' | '' | '???' = '';
 	statusStage = 0;
 	volatiles: { [effectid: string]: EffectState } = {};
 	turnstatuses: { [effectid: string]: EffectState } = {};
@@ -1039,7 +1039,7 @@ export interface PokemonHealth {
 	hp: number;
 	maxhp: number;
 	hpcolor: HPColor | '';
-	status: Dex.StatusName | 'tox' | 'scr' | 'stun' | 'fsb' | '' | '???';
+	status: Dex.StatusName | 'tox' | 'scr' | 'stun' | 'fsb' | 'spt' | 'cur' | '' | '???';
 	fainted?: boolean;
 }
 export interface ServerPokemon extends PokemonDetails, PokemonHealth {
@@ -1703,6 +1703,12 @@ export class Battle {
 		case 'fsb':
 			this.scene.resultAnim(pokemon, 'Frostbitten', 'frz');
 			break;
+		case 'spt':
+			this.scene.resultAnim(pokemon, 'Spited', 'psn');
+			break;
+		case 'cur':
+			this.scene.resultAnim(pokemon, 'Cursed', 'psn');
+			break;
 		case 'slp':
 			this.scene.resultAnim(pokemon, 'Asleep', 'slp');
 			pokemon.statusData.sleepTurns++;
@@ -1746,6 +1752,8 @@ export class Battle {
 			brn: ['#EE5533', 'Burned', '5% HP/Turn • −25% Atk'],
 			scr: ['#EE5533', 'Scorched', '10% HP/Turn • −50% Atk'],
 			stun: ['#C9A400', 'Stunned', 'Flinches on its next action attempt • −25% Spe'],
+			spt: ['#7A5C99', 'Spited', '10% HP/Turn • no stat boost gains • moves cost +1 PP'],
+			cur: ['#7A5C99', 'Cursed', '10% HP/Turn, +10% each turn • stat boosts blocked and removed • moves cost +1 PP'],
 			slp: ['#8E7FBF', 'Asleep', '2 turns • heals 10% HP/Turn • +10% damage taken • wakes at 50% HP lost in a turn'],
 			fsb: ['#66BBDD', 'Frostbitten', '5% HP/Turn • −25% SpA'],
 			frz: ['#66BBDD', 'Frozen', '10% HP/Turn • −50% SpA'],
@@ -2188,6 +2196,12 @@ export class Battle {
 			case 'fsb':
 				this.scene.resultAnim(poke, 'Already frostbitten', 'neutral');
 				break;
+			case 'spt':
+				this.scene.resultAnim(poke, 'Already spited', 'neutral');
+				break;
+			case 'cur':
+				this.scene.resultAnim(poke, 'Already cursed', 'neutral');
+				break;
 			case 'unboost':
 				this.scene.resultAnim(poke, 'Stat drop blocked', 'neutral');
 				break;
@@ -2312,6 +2326,14 @@ export class Battle {
 				this.scene.resultAnim(poke, 'Frostbitten', 'frz');
 				this.scene.runStatusAnim('frz' as ID, [poke]);
 				break;
+			case 'spt':
+				this.scene.resultAnim(poke, 'Spited', 'psn');
+				this.scene.runStatusAnim('cursed' as ID, [poke]);
+				break;
+			case 'cur':
+				this.scene.resultAnim(poke, 'Cursed', 'psn');
+				this.scene.runStatusAnim('cursed' as ID, [poke]);
+				break;
 			default:
 				this.scene.updateStatbar(poke);
 				break;
@@ -2363,6 +2385,12 @@ export class Battle {
 					break;
 				case 'fsb':
 					this.scene.resultAnim(poke, 'Frostbite cured', 'good');
+					break;
+				case 'spt':
+					this.scene.resultAnim(poke, 'Spite cured', 'good');
+					break;
+				case 'cur':
+					this.scene.resultAnim(poke, 'Curse cured', 'good');
 					break;
 				default:
 					poke.removeVolatile('confusion' as ID);
@@ -3417,7 +3445,7 @@ export class Battle {
 			output.status = '';
 		} else if (
 			status === 'par' || status === 'brn' || status === 'slp' || status === 'frz' || status === 'tox' ||
-			status === 'scr' || status === 'stun' || status === 'fsb'
+			status === 'scr' || status === 'stun' || status === 'fsb' || status === 'spt' || status === 'cur'
 		) {
 			output.status = status;
 		} else if (status === 'psn' && output.status !== 'tox') {

@@ -1012,7 +1012,7 @@ export class BattleTooltips {
 			}
 			text += `<p><small>${TL.label(hpName)}</small>${Pokemon.getHPText(pokemon, this.battle.reportExactHP)}${exacthp}${status}`;
 			if (clientPokemon) {
-				const fanDamage: { [status: string]: number } = { psn: 5, tox: 15, brn: 5, scr: 10, fsb: 5, frz: 10 };
+				const fanDamage: { [status: string]: number } = { psn: 5, tox: 15, brn: 5, scr: 10, fsb: 5, frz: 10, spt: 10 };
 				if (this.battle.dex.modid === 'fangame' && fanDamage[pokemon.status]) {
 					// fan game: flat damage every Turn (Poison 5%, Toxic 15%, Burn 5%, Scorch 10%), no escalation
 					const percent = fanDamage[pokemon.status];

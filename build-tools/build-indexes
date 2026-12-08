@@ -50,6 +50,8 @@ console.log("DONE");
 // Pokedex/FormatsData/Learnsets, because the client's species list, search index and learnset checks read the
 // base tables and the fangame table only holds per-species overrides. Their mod entry is the full species.
 const FANGAME_ONLY_SPECIES = {};
+// ...and the same for moves that only exist in the fangame mod (e.g. the (TEST) moves)
+const FANGAME_ONLY_MOVES = {};
 {
 	const fangameData = Dex.mod('fangame').data;
 	for (const id in fangameData.Pokedex) {
@@ -61,6 +63,16 @@ const FANGAME_ONLY_SPECIES = {};
 		Dex.data.Pokedex[id] = entry;
 		if (formats) Dex.data.FormatsData[id] = formats;
 		if (fangameData.Learnsets[id]) Dex.data.Learnsets[id] = fangameData.Learnsets[id];
+	}
+	for (const id in fangameData.Moves) {
+		if (id in Dex.data.Moves) continue;
+		// plain copy of the data entry, without the mod loader's marker or any function (the client only needs data)
+		const entry = {};
+		for (const [key, value] of Object.entries(fangameData.Moves[id])) {
+			if (key !== 'inherit' && typeof value !== 'function') entry[key] = value;
+		}
+		FANGAME_ONLY_MOVES[id] = entry;
+		Dex.data.Moves[id] = entry;
 	}
 }
 
@@ -1484,6 +1496,7 @@ process.stdout.write("Building `data/moves,items,abilities,typechart,learnsets.j
 		const move = Dex.moves.get(Moves[id].name);
 		if (move.basePowerCallback) Moves[id].basePowerCallback = true;
 	}
+	Object.assign(Moves, FANGAME_ONLY_MOVES);
 	const buf = 'exports.BattleMovedex = ' + es3stringify(Moves) + ';';
 	fs.writeFileSync('play.pokemonshowdown.com/data/moves.js', buf);
 	fs.writeFileSync('play.pokemonshowdown.com/data/moves.json', JSON.stringify(Moves));

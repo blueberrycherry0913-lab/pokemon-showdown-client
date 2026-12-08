@@ -1504,6 +1504,12 @@ export class ModdedDex {
 				}
 			}
 
+			if (this.modid === 'fangame') {
+				// the fan game's own type chart (its matchups differ from the official one)
+				const fanEntry = window.BattleTeambuilderTable.fangame?.typeChart?.[id];
+				if (fanEntry) data = { ...data, damageTaken: fanEntry.damageTaken };
+			}
+
 			this.cache.Types[id] = data;
 			return data;
 		},

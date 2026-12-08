@@ -830,7 +830,9 @@ export class BattleTooltips {
 				basePower = this.battle.dex.modid === 'fangame' ? value.toBaseString() : `${value}`;
 				if (prevBasePower === null) prevBasePower = basePower;
 				if (prevBasePower !== basePower) difference = true;
-				basePowers.push(TL.label(TL`Base power vs. ${active.name}`, basePower));
+				basePowers.push(TL.label(
+					this.battle.dex.modid === 'fangame' ? `Base Power vs. ${active.name}` : TL`Base power vs. ${active.name}`, basePower
+				));
 			}
 			if (difference) {
 				text += '<p>' + basePowers.join('<br />') + '</p>';
@@ -847,7 +849,9 @@ export class BattleTooltips {
 			const chain = BattleTooltips.altHeld && this.battle.dex.modid === 'fangame' ?
 				this.fangameMoveChain(value, stab) : '';
 			const fan = this.battle.dex.modid === 'fangame';
-			text += `<p>${TL.label(TL.tag.basepower, chain || (fan ? value.toBaseString() : value))}</p>`;
+			// fan game: "Base Power" by default, "True Power" while Alt is held
+			const powerLabel = fan ? (BattleTooltips.altHeld ? 'True Power' : 'Base Power') : TL.tag.basepower;
+			text += `<p>${TL.label(powerLabel, chain || (fan ? value.toBaseString() : value))}</p>`;
 		}
 
 		let accuracy = this.getMoveAccuracy(move, value);
@@ -2110,6 +2114,13 @@ export class BattleTooltips {
 		return [moveType, category];
 	}
 	static getTypeAbilityWeakness(attackType: Dex.TypeName, abilityid: ID, dex: ModdedDex = Dex, strict?: boolean) {
+		if (dex.modid === 'fangame') {
+			// fan game: abilities tagged "Type Reduction" carry their own matchups. They replace the stock hard-coded
+			// entries below for that ability (Thick Fat now also halves Electric), so nothing is counted twice.
+			const tag = window.BattleTeambuilderTable?.fangame?.abilityTypeMatchups?.[abilityid] as
+				{ [type: string]: number } | undefined;
+			if (tag) return tag[attackType] ?? 1;
+		}
 		if (attackType === 'Ground' && ['levitate', 'eelevate'].includes(abilityid)) return 0;
 		if (attackType === 'Water' && abilityid === 'dryskin') return 0;
 		if (attackType === 'Fire' && abilityid === 'flashfire') return 0;

@@ -46,6 +46,24 @@ process.stdout.write("Loading gen 6 data... ");
 Dex.includeData();
 console.log("DONE");
 
+// Fan game (12/07/26): species that only exist in the fangame mod (e.g. TESTER) are folded into the base
+// Pokedex/FormatsData/Learnsets, because the client's species list, search index and learnset checks read the
+// base tables and the fangame table only holds per-species overrides. Their mod entry is the full species.
+const FANGAME_ONLY_SPECIES = {};
+{
+	const fangameData = Dex.mod('fangame').data;
+	for (const id in fangameData.Pokedex) {
+		if (id in Dex.data.Pokedex) continue;
+		const entry = { ...fangameData.Pokedex[id] };
+		const formats = fangameData.FormatsData[id];
+		if (formats?.tier) entry.tier = formats.tier;
+		FANGAME_ONLY_SPECIES[id] = entry;
+		Dex.data.Pokedex[id] = entry;
+		if (formats) Dex.data.FormatsData[id] = formats;
+		if (fangameData.Learnsets[id]) Dex.data.Learnsets[id] = fangameData.Learnsets[id];
+	}
+}
+
 function es3stringify(obj) {
 	const buf = JSON.stringify(obj);
 	return buf.replace(/"([A-Za-z][A-Za-z0-9]*)":/g, (fullMatch, key) => (
@@ -1321,12 +1339,30 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 	// Mods
 	//
 
+	// fan-game-only species (TESTER) aren't in any Champions tier list, so list them under their own header in the
+	// table the fan game's format searches (Testing Standard is based on Champions National Dex)
+	if (Object.keys(FANGAME_ONLY_SPECIES).length) {
+		BattleTeambuilderTable['natdexchampions'].tiers.push(['header', 'Fan Game'], ...Object.keys(FANGAME_ONLY_SPECIES));
+		// their own tier instead of the generated "Illegal" (it is the tier badge in the search list). Set it in every
+		// table that has one: which table the search reads depends on the format mapping.
+		for (const table of [BattleTeambuilderTable, ...Object.values(BattleTeambuilderTable)]) {
+			if (!table || typeof table !== 'object' || !table.overrideTier || Array.isArray(table)) continue;
+			for (const id in FANGAME_ONLY_SPECIES) table.overrideTier[id] = FANGAME_ONLY_SPECIES[id].tier || 'Illegal';
+		}
+	}
+
 	for (const mod of CLIENT_MODS) {
 		const modDex = Dex.mod(mod);
 		const modData = modDex.data;
 		const parentDex = Dex.forGen(modDex.gen);
 		// the fan game mod isn't built above (no learnsets/tiers of its own): borrow Champions' tiers
 		BattleTeambuilderTable[mod] ||= { overrideTier: BattleTeambuilderTable['champions'].overrideTier };
+		if (mod === 'fangame') {
+			// fan-game-only species have no Champions tier (that reads "Illegal"): use their own
+			const overrideTier = { ...BattleTeambuilderTable[mod].overrideTier };
+			for (const id in FANGAME_ONLY_SPECIES) overrideTier[id] = FANGAME_ONLY_SPECIES[id].tier || 'Illegal';
+			BattleTeambuilderTable[mod].overrideTier = overrideTier;
+		}
 
 		if (mod === 'fangame') {
 			// the fan game's own type chart (its matchups differ from the official one)
@@ -1428,6 +1464,7 @@ process.stdout.write("Building `data/pokedex.js`... ");
 			if (formatsEntry.unreleasedHidden) entry.unreleasedHidden = formatsEntry.unreleasedHidden;
 		}
 	}
+	Object.assign(Pokedex, FANGAME_ONLY_SPECIES);
 	const buf = 'exports.BattlePokedex = ' + es3stringify(Pokedex) + ';';
 	fs.writeFileSync('play.pokemonshowdown.com/data/pokedex.js', buf);
 	fs.writeFileSync('play.pokemonshowdown.com/data/pokedex.json', JSON.stringify(Pokedex));

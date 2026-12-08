@@ -1746,6 +1746,7 @@ export class Battle {
 			brn: ['#EE5533', 'Burned', '5% HP/Turn • −25% Atk'],
 			scr: ['#EE5533', 'Scorched', '10% HP/Turn • −50% Atk'],
 			stun: ['#C9A400', 'Stunned', 'Flinches on its next action attempt • −25% Spe'],
+			slp: ['#8E7FBF', 'Asleep', '2 turns • heals 10% HP/Turn • +10% damage taken • wakes at 50% HP lost in a turn'],
 			fsb: ['#66BBDD', 'Frostbitten', '5% HP/Turn • −25% SpA'],
 			frz: ['#66BBDD', 'Frozen', '10% HP/Turn • −50% SpA'],
 			par: ['#C9A400', 'Paralyzed', 'Staggered on its next action attempt • −50% Spe • priority 1+ moves lose 1 stage'],

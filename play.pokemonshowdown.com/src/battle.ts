@@ -101,7 +101,7 @@ export class Pokemon implements PokemonDetails, PokemonHealth {
 	moddedType: Dex.TypeName[] = [];
 
 	boosts: { [stat: string]: number } = {};
-	status: Dex.StatusName | 'tox' | 'scr' | '' | '???' = '';
+	status: Dex.StatusName | 'tox' | 'scr' | 'stun' | '' | '???' = '';
 	statusStage = 0;
 	volatiles: { [effectid: string]: EffectState } = {};
 	turnstatuses: { [effectid: string]: EffectState } = {};
@@ -1039,7 +1039,7 @@ export interface PokemonHealth {
 	hp: number;
 	maxhp: number;
 	hpcolor: HPColor | '';
-	status: Dex.StatusName | 'tox' | 'scr' | '' | '???';
+	status: Dex.StatusName | 'tox' | 'scr' | 'stun' | '' | '???';
 	fainted?: boolean;
 }
 export interface ServerPokemon extends PokemonDetails, PokemonHealth {
@@ -1694,6 +1694,9 @@ export class Battle {
 		case 'par':
 			this.scene.resultAnim(pokemon, 'Paralyzed', 'par');
 			break;
+		case 'stun':
+			this.scene.resultAnim(pokemon, 'Stunned', 'par');
+			break;
 		case 'frz':
 			this.scene.resultAnim(pokemon, 'Frozen', 'frz');
 			break;
@@ -1739,6 +1742,8 @@ export class Battle {
 			tox: ['#A4009A', 'Toxic', '15% HP/Turn • −25% Def & SpD'],
 			brn: ['#EE5533', 'Burned', '5% HP/Turn • −25% Atk'],
 			scr: ['#EE5533', 'Scorched', '10% HP/Turn • −50% Atk'],
+			stun: ['#C9A400', 'Stunned', 'Flinches on its next action attempt • −25% Spe'],
+			par: ['#C9A400', 'Paralyzed', 'Staggered on its next action attempt • −50% Spe • priority 1+ moves lose 1 stage'],
 		};
 		const entry = info[status];
 		if (!entry || !this.scene.log.addDiv) return;
@@ -2168,6 +2173,9 @@ export class Battle {
 			case 'par':
 				this.scene.resultAnim(poke, 'Already paralyzed', 'neutral');
 				break;
+			case 'stun':
+				this.scene.resultAnim(poke, 'Already stunned', 'neutral');
+				break;
 			case 'frz':
 				this.scene.resultAnim(poke, 'Already frozen', 'neutral');
 				break;
@@ -2283,6 +2291,10 @@ export class Battle {
 				this.scene.resultAnim(poke, 'Paralyzed', 'par');
 				this.scene.runStatusAnim('par' as ID, [poke]);
 				break;
+			case 'stun':
+				this.scene.resultAnim(poke, 'Stunned', 'par');
+				this.scene.runStatusAnim('par' as ID, [poke]);
+				break;
 			case 'frz':
 				this.scene.resultAnim(poke, 'Frozen', 'frz');
 				this.scene.runStatusAnim('frz' as ID, [poke]);
@@ -2329,6 +2341,9 @@ export class Battle {
 					break;
 				case 'par':
 					this.scene.resultAnim(poke, 'Paralysis cured', 'good');
+					break;
+				case 'stun':
+					this.scene.resultAnim(poke, 'Stun cured', 'good');
 					break;
 				case 'frz':
 					this.scene.resultAnim(poke, 'Thawed', 'good');
@@ -3386,7 +3401,7 @@ export class Battle {
 			output.status = '';
 		} else if (
 			status === 'par' || status === 'brn' || status === 'slp' || status === 'frz' || status === 'tox' ||
-			status === 'scr'
+			status === 'scr' || status === 'stun'
 		) {
 			output.status = status;
 		} else if (status === 'psn' && output.status !== 'tox') {

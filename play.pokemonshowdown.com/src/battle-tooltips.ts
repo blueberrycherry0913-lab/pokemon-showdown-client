@@ -1563,6 +1563,9 @@ export class BattleTooltips {
 		stats.spe *= chainedSpeedModifier;
 		stats.spe = stats.spe % 1 > 0.5 ? Math.ceil(stats.spe) : Math.floor(stats.spe);
 
+		if (pokemon.status === 'stun' && ability !== 'quickfeet' && this.battle.dex.modid === 'fangame') {
+			stats.spe = Math.floor(stats.spe * 0.75); // fan game Stun: -25% Speed
+		}
 		if (pokemon.status === 'par' && ability !== 'quickfeet') {
 			if (this.battle.gen > 6) {
 				stats.spe = Math.floor(stats.spe * 0.5);

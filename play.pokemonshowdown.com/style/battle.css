@@ -529,6 +529,8 @@ License: GPLv2
 	background: #0088AA;
 	border-radius: 0;
 	padding: 2px 6px;
+	font-size: 13px;
+	box-shadow: 0 0 6px #00AACC;
 }
 .sidecondition-auroraveil {
 	background: #88EEFF;

@@ -421,9 +421,30 @@ export class BattleLog {
 				this.addDiv('chat message-error', 'Unrecognized: |' + BattleLog.escapeHTML(args.join('|')));
 				return;
 			}
-			if (line) this.messageFromLog(line);
+			if (line) {
+				if (BattleLog.isAbilityMessage(args, kwArgs)) {
+					this.abilityMessageFromLog(line);
+				} else {
+					this.messageFromLog(line);
+				}
+			}
 			break;
 		}
+	}
+	/** Fan game (12/08/26): ability activations are a big deal, so their chat line gets a highlighted band. */
+	static isAbilityMessage(args: Args, kwArgs?: KWArgs) {
+		if (args[0] === '-ability') return true;
+		if (kwArgs?.from?.startsWith('ability:')) return true;
+		return ['-activate', '-block', '-immune', '-fail'].includes(args[0]) && !!args[2]?.startsWith('ability:');
+	}
+	abilityMessageFromLog(line: string) {
+		const [html, sceneHtml] = BattleLog.parseLogMessage(line);
+		this.scene?.message(sceneHtml);
+		this.addDiv(
+			'battle-history',
+			'<div style="padding:3px 0 3px 8px;margin:2px 0;border-left:4px solid #0088AA;background:#0088AA22;' +
+			`font-weight:bold">${html}</div>`
+		);
 	}
 	addAFDMessage(args: Args, kwArgs: KWArgs = {}) {
 		if (!Dex.afdMode) return;

@@ -1012,7 +1012,7 @@ export class BattleTooltips {
 			}
 			text += `<p><small>${TL.label(hpName)}</small>${Pokemon.getHPText(pokemon, this.battle.reportExactHP)}${exacthp}${status}`;
 			if (clientPokemon) {
-				const fanDamage: { [status: string]: number } = { psn: 5, tox: 15, brn: 5, scr: 10 };
+				const fanDamage: { [status: string]: number } = { psn: 5, tox: 15, brn: 5, scr: 10, fsb: 5, frz: 10 };
 				if (this.battle.dex.modid === 'fangame' && fanDamage[pokemon.status]) {
 					// fan game: flat damage every Turn (Poison 5%, Toxic 15%, Burn 5%, Scorch 10%), no escalation
 					const percent = fanDamage[pokemon.status];
@@ -1582,10 +1582,13 @@ export class BattleTooltips {
 		if (this.battle.dex.modid !== 'fangame') return null;
 		const defs = ['def', 'spd'] as const;
 		const atk = ['atk'] as const;
+		const spa = ['spa'] as const;
 		if (status === 'psn') return { name: 'Poisoned', percent: -10, factor: 0.9, stats: defs, label: 'Def &amp; SpD' };
 		if (status === 'tox') return { name: 'Toxic', percent: -25, factor: 0.75, stats: defs, label: 'Def &amp; SpD' };
 		if (status === 'brn') return { name: 'Burned', percent: -25, factor: 0.75, stats: atk, label: 'Atk' };
 		if (status === 'scr') return { name: 'Scorched', percent: -50, factor: 0.5, stats: atk, label: 'Atk' };
+		if (status === 'fsb') return { name: 'Frostbitten', percent: -25, factor: 0.75, stats: spa, label: 'SpA' };
+		if (status === 'frz') return { name: 'Frozen', percent: -50, factor: 0.5, stats: spa, label: 'SpA' };
 		return null;
 	}
 

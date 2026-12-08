@@ -3087,6 +3087,11 @@ export class Battle {
 			break;
 		}
 		case '-activate': {
+			// fan game Speed Tie: marker right after the banner. Pause a moment so the tie is read before anything plays
+			if (BattleTextParser.effectId(args[2]) === 'speedtie') {
+				this.scene.wait(1500);
+				return;
+			}
 			let poke = this.getPokemon(args[1])!;
 			let effect = Dex.getEffect(args[2]);
 			let target = this.getPokemon(args[3]);
@@ -3927,12 +3932,15 @@ export class Battle {
 			// Speed Tie (fan game): the server tags every tied move but the last with [simult]. Damaging moves aimed at a
 			// foe clash at the midpoint instead of each lunging all the way across; everything else animates normally
 			// but still overlaps with its partner.
+			const lastOfTie = this.speedTieAnimPending && !kwArgs.simult;
 			const tiedMove = !!(kwArgs.simult || this.speedTieAnimPending);
 			if (tiedMove && poke2 && poke2.side !== poke.side && move.category !== 'Status' && !this.seeking) {
 				this.scene.runOtherAnim('speedtiecontact' as ID, [poke, poke2]);
 			} else {
 				this.animateMove(poke, move, poke2, kwArgs);
 			}
+			// let the clash play out before the fallout (damage, effects) begins
+			if (lastOfTie && !this.seeking) this.scene.wait(1400);
 			this.scene.afterMove(poke);
 			this.log(args, kwArgs);
 			this.speedTieAnimPending = !!kwArgs.simult;

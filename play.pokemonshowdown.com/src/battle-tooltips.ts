@@ -19,6 +19,14 @@ export class ModifiableValue {
 	value = 0;
 	maxValue = 0;
 	comment: string[];
+	/** the value before any modifier, and each named modifier applied since (the Alt view's multiplier chain) */
+	base = 0;
+	/** comment indexes that describe how the user modifies the move (abilities, items, weather), hidden by default */
+	modCommentIdx: number[] = [];
+	zeroed = false;
+	/** accuracy only: the value before the user's modifiers and the modifiers applied (set at the end of getMoveAccuracy) */
+	accChain?: { base: number, mods: { label: string, factor: number }[] };
+	mods: { label: string, factor: number }[] = [];
 	battle: Battle;
 	pokemon: Pokemon;
 	serverPokemon: ServerPokemon;
@@ -40,25 +48,34 @@ export class ModifiableValue {
 	}
 	reset(value = 0, isAccuracy?: boolean) {
 		this.value = value;
+		this.base = value;
+		this.mods = [];
 		this.maxValue = 0;
 		this.isAccuracy = !!isAccuracy;
 		this.comment = [];
+		this.modCommentIdx = [];
+		this.zeroed = false;
+		this.accChain = undefined;
+	}
+	modComment(text: string) {
+		this.modCommentIdx.push(this.comment.length);
+		this.comment.push(text);
 	}
 	tryItem(itemName: string) {
 		if (itemName !== this.itemName) return false;
 		if (this.battle.hasPseudoWeather('Magic Room')) {
-			this.comment.push(` (${itemName} suppressed by Magic Room)`);
+			this.modComment(` (${itemName} suppressed by Magic Room)`);
 			return false;
 		}
 		if (this.pokemon?.volatiles['embargo']) {
-			this.comment.push(` (${itemName} suppressed by Embargo)`);
+			this.modComment(` (${itemName} suppressed by Embargo)`);
 			return false;
 		}
 		const ignoreKlutz = [
 			"Macho Brace", "Power Anklet", "Power Band", "Power Belt", "Power Bracer", "Power Lens", "Power Weight",
 		];
 		if (this.tryAbility('Klutz') && !ignoreKlutz.includes(itemName)) {
-			this.comment.push(` (${itemName} suppressed by Klutz)`);
+			this.modComment(` (${itemName} suppressed by Klutz)`);
 			return false;
 		}
 		return true;
@@ -66,7 +83,7 @@ export class ModifiableValue {
 	tryAbility(abilityName: string) {
 		if (abilityName !== this.abilityName) return false;
 		if (this.pokemon?.volatiles['gastroacid']) {
-			this.comment.push(` (${abilityName} suppressed by Gastro Acid)`);
+			this.modComment(` (${abilityName} suppressed by Gastro Acid)`);
 			return false;
 		}
 		// Check for Neutralizing Gas
@@ -80,7 +97,7 @@ export class ModifiableValue {
 		for (const side of this.battle.sides) {
 			for (const active of side.active) {
 				if (active && ['Air Lock', 'Cloud Nine'].includes(active.ability)) {
-					this.comment.push(` (${weatherName} suppressed by ${active.ability})`);
+					this.modComment(` (${weatherName} suppressed by ${active.ability})`);
 					return false;
 				}
 			}
@@ -105,12 +122,16 @@ export class ModifiableValue {
 	}
 	modify(factor: number, name?: string) {
 		if (factor === 0) {
-			if (name) this.comment.push(` (${name})`);
+			this.zeroed = true;
+			if (name) this.modComment(` (${name})`);
 			this.value = 0;
 			this.maxValue = 0;
 			return true;
 		}
-		if (name) this.comment.push(` (${this.round(factor)}&times; from ${name})`);
+		if (name) {
+			this.modComment(` (${this.round(factor)}&times; from ${name})`);
+			this.mods.push({ label: name, factor });
+		}
 		this.value *= factor;
 		if (!(name === 'Technician' && this.maxValue > 60)) this.maxValue *= factor;
 		if (this.battle.tier.includes('Super Staff Bros') &&
@@ -120,17 +141,34 @@ export class ModifiableValue {
 	set(value: number, reason?: string) {
 		if (reason) this.comment.push(` (${reason})`);
 		this.value = value;
+		this.base = value;
+		this.mods = [];
 		this.maxValue = 0;
 		return true;
 	}
 	setRange(value: number, maxValue: number, reason?: string) {
 		if (reason) this.comment.push(` (${reason})`);
 		this.value = value;
+		this.base = value;
+		this.mods = [];
 		this.maxValue = maxValue;
 		return true;
 	}
 	round(value: number) {
 		return value ? Number(value.toFixed(2)) : 0;
+	}
+	/**
+	 * Fan game default view: the move as it is before the user's own modifiers (abilities, items, weather), so the
+	 * tooltip only says what the move does. The Alt view shows the modifiers (see fangameMoveChain).
+	 */
+	toBaseString() {
+		if (this.zeroed || this.maxValue) return this.toString();
+		const comments = this.comment.filter((_, index) => !this.modCommentIdx.includes(index));
+		if (this.isAccuracy) {
+			if (!this.accChain || !this.value) return this.toString();
+			return `${this.round(this.accChain.base)}%${comments.join('')}`;
+		}
+		return `${this.value ? this.round(this.base) : ''}${comments.join('')}`;
 	}
 	toString() {
 		let valueString;
@@ -642,6 +680,48 @@ export class BattleTooltips {
 		}
 	}
 
+	/**
+	 * Fan game STAB as a chain entry, mirroring the server's stabMultiplier: Pure-type 1.6x, Primary type 1.5x,
+	 * Secondary (or added) type 1.4x; Adaptability makes it 2x. Null when the move gets no STAB (no readout then).
+	 */
+	fangameStabMod(pokemon: Pokemon, serverPokemon: ServerPokemon, moveType: Dex.TypeName, ability: string) {
+		const types = pokemon.getTypeList(serverPokemon, true);
+		const index = types.indexOf(moveType);
+		if (index < 0) return null;
+		if (ability === 'adaptability') return { label: 'Adaptability', factor: 2 };
+		if (types.length === 1) return { label: 'Pure Type', factor: 1.6 };
+		return index === 0 ? { label: 'Primary Type', factor: 1.5 } : { label: 'Secondary Type', factor: 1.4 };
+	}
+
+	/** Alt view (fan game): the accuracy as a chain of the user's modifiers, e.g. "100% &times; 1.3 (Compound Eyes) = 130%" */
+	fangameAccuracyChain(value: ModifiableValue) {
+		const chain = value.accChain;
+		if (!chain || !chain.mods.length || !value.value) return '';
+		let text = `${value.round(chain.base)}%`;
+		for (const mod of chain.mods) {
+			text += ` &times; ${value.round(mod.factor)} (${mod.label})`;
+		}
+		return `${text} = ${value.round(value.value)}%`;
+	}
+
+	/**
+	 * Alt view (fan game): the base power as a short chain of every multiplier it gets, e.g.
+	 * "40 &times; 1.6 (Pure Type) = 64" or "90 &times; 1.5 (Primary Type) &times; 1.2 (Iron Fist) = 162".
+	 * Built from the exact base and modifier list the tooltip already tracks (no back-calculating).
+	 * Empty when the move has no multipliers.
+	 */
+	fangameMoveChain(value: ModifiableValue, stab: { label: string, factor: number } | null) {
+		const mods = stab ? [stab, ...value.mods] : value.mods;
+		if (!mods.length || value.maxValue) return '';
+		let total = value.value;
+		let chain = `${value.round(value.base)}`;
+		for (const mod of mods) {
+			chain += ` &times; ${value.round(mod.factor)} (${mod.label})`;
+		}
+		if (stab) total *= stab.factor;
+		return `${chain} = ${value.round(total)}`;
+	}
+
 	showMoveTooltip(
 		move: Dex.Move, isZOrMax: string, pokemon: Pokemon, serverPokemon: ServerPokemon, gmaxMove?: Dex.Move
 	) {
@@ -747,7 +827,7 @@ export class BattleTooltips {
 			for (const active of foeActive) {
 				if (!active) continue;
 				value = this.getMoveBasePower(move, moveType, value, active);
-				basePower = `${value}`;
+				basePower = this.battle.dex.modid === 'fangame' ? value.toBaseString() : `${value}`;
 				if (prevBasePower === null) prevBasePower = basePower;
 				if (prevBasePower !== basePower) difference = true;
 				basePowers.push(TL.label(TL`Base power vs. ${active.name}`, basePower));
@@ -761,7 +841,13 @@ export class BattleTooltips {
 		if (!showingMultipleBasePowers && category !== 'Status') {
 			let activeTarget = foeActive[0] || foeActive[1] || foeActive[2];
 			value = this.getMoveBasePower(move, moveType, value, activeTarget);
-			text += `<p>${TL.label(TL.tag.basepower, value)}</p>`;
+			// fan game, Alt held: the base power as a chain of its multipliers (STAB, abilities, items...)
+			const stab = this.battle.dex.modid === 'fangame' ?
+				this.fangameStabMod(pokemon, serverPokemon, moveType, ability) : null;
+			const chain = BattleTooltips.altHeld && this.battle.dex.modid === 'fangame' ?
+				this.fangameMoveChain(value, stab) : '';
+			const fan = this.battle.dex.modid === 'fangame';
+			text += `<p>${TL.label(TL.tag.basepower, chain || (fan ? value.toBaseString() : value))}</p>`;
 		}
 
 		let accuracy = this.getMoveAccuracy(move, value);
@@ -792,7 +878,13 @@ export class BattleTooltips {
 			text += TL`Calls ${calledMove}`;
 		}
 
-		text += `<p>${TL.label(TL.tag.accuracy, accuracy)}</p>`;
+		if (this.battle.dex.modid === 'fangame') {
+			// fan game: the move's own accuracy by default; Alt shows how the user modifies it
+			const accChain = BattleTooltips.altHeld ? this.fangameAccuracyChain(accuracy) : '';
+			text += `<p>${TL.label(TL.tag.accuracy, accChain || accuracy.toBaseString())}</p>`;
+		} else {
+			text += `<p>${TL.label(TL.tag.accuracy, accuracy)}</p>`;
+		}
 		if (zEffect) text += `<p>${TL.label(TL`Z-Effect`, zEffect)}</p>`;
 
 		if (this.battle.hardcoreMode) {
@@ -2381,6 +2473,7 @@ export class BattleTooltips {
 		}
 
 		// Applying modifiers
+		const accMods = value.mods.slice(); // the named modifiers above, for the Alt chain
 		value.set(move.accuracy as number);
 
 		if (move.id === 'hurricane' || move.id === 'thunder') {
@@ -2388,6 +2481,8 @@ export class BattleTooltips {
 			if (value.tryWeather('Sunny Day')) value.set(50, 'Sunny Day');
 			if (value.tryWeather('Desolate Land')) value.set(50, 'Desolate Land');
 		}
+
+		const accBase = value.value;
 
 		// Chained modifiers round down on 0.5
 		let accuracyAfterChain = (value.value * chain) / 4096;
@@ -2398,10 +2493,13 @@ export class BattleTooltips {
 		if (pokemon?.boosts.accuracy) {
 			if (pokemon.boosts.accuracy > 0) {
 				value.set(Math.floor(value.value * (pokemon.boosts.accuracy + 3) / 3));
+				accMods.push({ label: `Accuracy +${pokemon.boosts.accuracy}`, factor: (pokemon.boosts.accuracy + 3) / 3 });
 			} else {
 				value.set(Math.floor(value.value * 3 / (3 - pokemon.boosts.accuracy)));
+				accMods.push({ label: `Accuracy ${pokemon.boosts.accuracy}`, factor: 3 / (3 - pokemon.boosts.accuracy) });
 			}
 		}
+		value.accChain = { base: accBase, mods: accMods };
 
 		// 1/256 glitch
 		if (this.battle.gen === 1 && !toID(this.battle.tier).includes('stadium')) {

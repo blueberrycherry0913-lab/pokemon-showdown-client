@@ -1082,6 +1082,8 @@ export class Battle {
 	/** See battle.instantAdd */
 	preemptStepQueue: string[] = [];
 	waitForAnimations: true | false | 'simult' = true;
+	/** Fan game Speed Tie: true while the |move| lines of a simultaneous tied group are being processed */
+	speedTieAnimPending = false;
 	/** the index of `stepQueue` currently being animated */
 	currentStep = 0;
 	/** null = not seeking, 0 = seek start, Infinity = seek end, otherwise: seek turn number */
@@ -3922,9 +3924,19 @@ export class Battle {
 			let poke2 = this.getPokemon(args[3]);
 			this.scene.beforeMove(poke);
 			this.useMove(poke, move, poke2, kwArgs);
-			this.animateMove(poke, move, poke2, kwArgs);
+			// Speed Tie (fan game): the server tags every tied move but the last with [simult]. Damaging moves aimed at a
+			// foe clash at the midpoint instead of each lunging all the way across; everything else animates normally
+			// but still overlaps with its partner.
+			const tiedMove = !!(kwArgs.simult || this.speedTieAnimPending);
+			if (tiedMove && poke2 && poke2.side !== poke.side && move.category !== 'Status' && !this.seeking) {
+				this.scene.runOtherAnim('speedtiecontact' as ID, [poke, poke2]);
+			} else {
+				this.animateMove(poke, move, poke2, kwArgs);
+			}
 			this.scene.afterMove(poke);
 			this.log(args, kwArgs);
+			this.speedTieAnimPending = !!kwArgs.simult;
+			if (kwArgs.simult) this.waitForAnimations = 'simult';
 			break;
 		}
 		case 'cant': {
@@ -3987,7 +3999,8 @@ export class Battle {
 		if (!str) return;
 		const { args, kwArgs } = BattleTextParser.parseBattleLine(str);
 
-		if (this.scene.maybeCloseMessagebar(args, kwArgs)) {
+		// Speed Tie: don't close the message bar between the moves of a tied group; they share one bar
+		if (!this.speedTieAnimPending && this.scene.maybeCloseMessagebar(args, kwArgs)) {
 			this.currentStep--;
 			this.activeMoveIsSpread = null;
 			return;

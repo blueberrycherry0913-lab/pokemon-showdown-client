@@ -3292,6 +3292,25 @@ const BattleBackdrops = [
 ];
 
 export const BattleOtherAnims: AnimTable = {
+	// Speed Tie (fan game): both Pokemon rush to the midpoint, a burst marks the clash, and they bounce back
+	speedtiecontact: {
+		anim(scene, [attacker, defender]) {
+			const midX = (attacker.x + defender.x) / 2;
+			const midY = (attacker.y + defender.y) / 2;
+			const midZ = (attacker.z + defender.z) / 2;
+			scene.showEffect('wisp', {
+				x: midX, y: midY + 10, z: midZ,
+				scale: 0, opacity: 1,
+				time: 250,
+			}, {
+				scale: 2.5, opacity: 0,
+				time: 500,
+			}, 'linear');
+			attacker.anim({ x: midX, y: midY, z: midZ, time: 250 }, 'decelerate');
+			attacker.anim({ x: attacker.x, y: attacker.y, z: attacker.z, time: 350 }, 'ballistic2Back');
+			scene.wait(250);
+		},
+	},
 	hitmark: {
 		anim(scene, [attacker]) {
 			scene.showEffect('hitmark', {

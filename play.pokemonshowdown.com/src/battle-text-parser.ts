@@ -1356,6 +1356,8 @@ export class BattleTextParser {
 			if (id === 'orichalcumpulse' && kwArgs.source) {
 				templateId = 'start';
 			}
+			// fan game (12/08/26): a `[variant] Slicing` tag picks the situational line `activateSlicing`
+			if (kwArgs.variant) templateId = 'activate' + kwArgs.variant;
 			let template = this.template(templateId, effect, 'NODEFAULT');
 			if (!template) {
 				if (line1) return line1; // Abilities don't have a default template

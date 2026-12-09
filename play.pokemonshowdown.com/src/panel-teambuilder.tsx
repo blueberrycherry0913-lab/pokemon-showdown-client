@@ -19,7 +19,8 @@ const TEAM_RENDER_BATCH = 50;
 const TEAM_ROW_HEIGHT_ESTIMATE = 53;
 
 class TeambuilderRoom extends PSRoom {
-	readonly DEFAULT_FORMAT = Dex.modid;
+	// fan game: new teams start in Testing Standard (was the plain generation format)
+	readonly DEFAULT_FORMAT = 'gen9testingstandard' as ID;
 
 	/**
 	 * - `""` - all
@@ -958,7 +959,7 @@ class TeambuilderPanel extends PSRoomPanel<TeambuilderRoom> {
 				newTeamLabel = TL`[New team in folder]`;
 			} else {
 				filterFormat = room.curFolder;
-				if (filterFormat !== Dex.modid) newTeamLabel = TL`[New ${BattleLog.formatName(filterFormat)} team]`;
+				if (filterFormat !== room.DEFAULT_FORMAT) newTeamLabel = TL`[New ${BattleLog.formatName(filterFormat)} team]`;
 			}
 		}
 

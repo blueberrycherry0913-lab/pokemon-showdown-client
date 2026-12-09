@@ -425,7 +425,7 @@ export class TeamEditorState extends PSModel {
 		if (sets.length) {
 			const team: Team = {
 				name: TL`Pasted team`,
-				format: Dex.modid,
+				format: 'gen9testingstandard' as ID,
 				folder,
 				packedTeam: Teams.pack(sets),
 				isBox: false,

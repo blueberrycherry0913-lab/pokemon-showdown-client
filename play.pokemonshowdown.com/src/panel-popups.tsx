@@ -856,7 +856,7 @@ class OptionsPanel extends PSRoomPanel {
 				<label class="optlabel">
 					{category}<select
 						name={`abilitypopup:${category}`} class="select" onChange={this.handleOnChange}
-						value={PS.prefs.abilitypopupfreq[category] || 'battle'} title={examples}
+						value={PS.prefs.abilitypopupfreq[category] || 'always'} title={examples}
 					>
 						<option value="never">Never</option>
 						<option value="battle">Once per battle</option>

@@ -117,7 +117,7 @@ class PSPrefs extends PSStreamModel<string | null> {
 	/**
 	 * Fan game: how often each kind of ability shows its alert (sprite pop-up and big chat band), by category (see
 	 * ABILITY_POPUP_CATEGORIES). 'first' = alert the first time, then pop-up and plain chat text. A missing category
-	 * means the default, once per battle.
+	 * means the default: every time while testing (12/09/26), planned release default is once per battle.
 	 */
 	abilitypopupfreq: Record<string, 'never' | 'battle' | 'switch' | 'always' | 'first'> = {};
 

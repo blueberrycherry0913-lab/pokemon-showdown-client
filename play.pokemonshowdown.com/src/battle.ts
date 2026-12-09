@@ -1785,7 +1785,8 @@ export class Battle {
 		const id = toID(abilityName);
 		const table = window.BattleTeambuilderTable?.fangame?.abilityPopupCategories as Record<string, string> | undefined;
 		const category = table?.[id] || 'Other';
-		const frequency = window.PS?.prefs.abilitypopupfreq?.[category] || 'battle';
+		// TESTING DEFAULT (12/09/26): every time, so every activation can be checked. The planned release default is 'battle'.
+		const frequency = window.PS?.prefs.abilitypopupfreq?.[category] || 'always';
 		if (frequency === 'never') return { popup: false, band: false };
 		if (frequency === 'always') return { popup: true, band: true };
 		const key = `${pokemon.side.sideid}:${pokemon.name}:${id}` + (frequency === 'switch' ? `:${pokemon.switchInCount}` : '');

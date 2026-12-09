@@ -597,6 +597,19 @@ class VolumePanel extends PSRoomPanel {
 	}
 }
 
+/** Fan game: the kinds of ability in the "Ability pop-ups" setting, with example abilities. Keep in sync with popupCategory. */
+const ABILITY_POPUP_CATEGORIES: [string, string][] = [
+	['Immunities', 'Immunity, Shell Armor, Airborne: a move or effect was nullified'],
+	['Damage Reduction', 'Thick Fat: a move was reduced'],
+	['Power Booster', 'Heavy Cannon: a move you used was boosted'],
+	['Move Modifier', 'Prankster: a move you used was modified'],
+	['Full Modifier', 'Burning Soul, Mold Breaker: on switch-in'],
+	['Switch-In Effect', 'Intimidate: on switch-in'],
+	['Weather Setting', 'Drizzle: on switch-in'],
+	['Status Infliction', 'Poison Touch: when it inflicts the status'],
+	['Other', 'Every ability without a category yet'],
+];
+
 class OptionsPanel extends PSRoomPanel {
 	static readonly id = 'options';
 	static readonly routes = ['options'];
@@ -675,6 +688,11 @@ class OptionsPanel extends PSRoomPanel {
 	handleOnChange = (ev: Event) => {
 		let elem = ev.currentTarget as HTMLInputElement;
 		let setting = elem.name;
+		if (setting.startsWith('abilitypopup:')) {
+			const category = setting.slice('abilitypopup:'.length);
+			PS.prefs.set('abilitypopupfreq', { ...PS.prefs.abilitypopupfreq, [category]: elem.value as 'never' });
+			return;
+		}
 		let value = elem.checked;
 		switch (setting) {
 		case 'blockPMs': {
@@ -832,6 +850,22 @@ class OptionsPanel extends PSRoomPanel {
 					onChange={this.handleOnChange}
 				/> Show ability pop-ups at the normal small size</label>
 			</p>
+			<h3>Ability pop-ups</h3>
+			<p class="subtle">How often each kind of ability shows its alert: the sprite pop-up and the big chat band. The chat line itself always prints, as plain text when the alert is off.</p>
+			{ABILITY_POPUP_CATEGORIES.map(([category, examples]) => <p>
+				<label class="optlabel">
+					{category}<select
+						name={`abilitypopup:${category}`} class="select" onChange={this.handleOnChange}
+						value={PS.prefs.abilitypopupfreq[category] || 'battle'} title={examples}
+					>
+						<option value="never">Never</option>
+						<option value="battle">Once per battle</option>
+						<option value="switch">Once per switch-in</option>
+						<option value="always">Every time</option>
+						<option value="first">First time big, then plain text</option>
+					</select>
+				</label>
+			</p>)}
 			<hr />
 			<h3>{TL`Chat`}</h3>
 			<p>

@@ -1388,6 +1388,13 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 				if (ability.typeMatchup) abilityTypeMatchups[id] = ability.typeMatchup;
 			}
 			BattleTeambuilderTable[mod].abilityTypeMatchups = abilityTypeMatchups;
+			// abilities tagged with a popupCategory: the client's "Ability pop-ups" setting groups by it
+			const abilityPopupCategories = {};
+			for (const id in modData.Abilities) {
+				const ability = modDex.abilities.get(id);
+				if (ability.popupCategory) abilityPopupCategories[id] = ability.popupCategory;
+			}
+			BattleTeambuilderTable[mod].abilityPopupCategories = abilityPopupCategories;
 		}
 
 		const overrideSpeciesData = {};

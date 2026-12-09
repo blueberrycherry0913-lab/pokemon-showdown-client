@@ -44,6 +44,8 @@ export type PPState = number | [number, number];
 
 export class Pokemon implements PokemonDetails, PokemonHealth {
 	name = '';
+	/** how many times it has switched in this battle (fan game ability pop-up frequency) */
+	switchInCount = 0;
 	speciesForme = '';
 
 	/**
@@ -880,6 +882,7 @@ export class Side {
 		this.active[slot] = pokemon;
 		pokemon.slot = slot;
 		pokemon.clearVolatile();
+		pokemon.switchInCount++;
 		pokemon.lastMove = '';
 		this.battle.lastMove = 'switch-in';
 		const effect = Dex.getEffect(kwArgs.from);
@@ -1330,6 +1333,7 @@ export class Battle {
 		this.weatherMinTimeLeft = 0;
 		this.pseudoWeather = [];
 		this.lastMove = '';
+		this.abilityPopupsSeen.clear();
 
 		for (const side of this.sides) {
 			if (side) side.reset();
@@ -1769,13 +1773,38 @@ export class Battle {
 			`background:${color}22"><b style="color:${color}">${name}</b> — ${desc}</div>`);
 	}
 
+	/** Fan game: abilities whose full alert already showed this battle (or switch-in), for the "Ability pop-ups" setting. */
+	abilityPopupsSeen = new Set<string>();
+	/** set by activateAbility for the log line of the same step: should that chat line get the big band? */
+	abilityBand: boolean | undefined = undefined;
+	/**
+	 * Fan game "Ability pop-ups" setting, per kind of ability: Never / Once per battle / Once per switch-in / Every time /
+	 * "First time big, then plain". Decides both the sprite pop-up and the big chat band; the chat line itself always prints.
+	 */
+	abilityAlertFor(pokemon: Pokemon, abilityName: string) {
+		const id = toID(abilityName);
+		const table = window.BattleTeambuilderTable?.fangame?.abilityPopupCategories as Record<string, string> | undefined;
+		const category = table?.[id] || 'Other';
+		const frequency = window.PS?.prefs.abilitypopupfreq?.[category] || 'battle';
+		if (frequency === 'never') return { popup: false, band: false };
+		if (frequency === 'always') return { popup: true, band: true };
+		const key = `${pokemon.side.sideid}:${pokemon.name}:${id}` + (frequency === 'switch' ? `:${pokemon.switchInCount}` : '');
+		if (!this.abilityPopupsSeen.has(key)) {
+			this.abilityPopupsSeen.add(key);
+			return { popup: true, band: true };
+		}
+		// already shown: "first big, then plain" keeps the pop-up but drops the band, the others drop both
+		return frequency === 'first' ? { popup: true, band: false } : { popup: false, band: false };
+	}
 	activateAbility(pokemon: Pokemon | null, effectOrName: Dex.Effect | string, isNotBase?: boolean) {
 		if (!pokemon || !effectOrName) return;
 		if (typeof effectOrName !== 'string') {
 			if (effectOrName.effectType !== 'Ability') return;
 			effectOrName = effectOrName.name;
 		}
-		this.scene.abilityActivateAnim(pokemon, effectOrName);
+		const alert = this.abilityAlertFor(pokemon, effectOrName);
+		this.abilityBand = alert.band;
+		if (alert.popup) this.scene.abilityActivateAnim(pokemon, effectOrName);
 		pokemon.rememberAbility(effectOrName, isNotBase);
 	}
 
@@ -4006,6 +4035,7 @@ export class Battle {
 		}
 		if (!str) return;
 		const { args, kwArgs } = BattleTextParser.parseBattleLine(str);
+		this.abilityBand = undefined;
 
 		// Speed Tie: don't close the message bar between the moves of a tied group; they share one bar
 		if (!this.speedTieAnimPending && this.scene.maybeCloseMessagebar(args, kwArgs)) {

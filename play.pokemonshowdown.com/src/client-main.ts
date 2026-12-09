@@ -114,6 +114,12 @@ class PSPrefs extends PSStreamModel<string | null> {
 	nopastgens: boolean | null = null;
 	/** Fan game: show the ability pop-up on the sprite at the normal small size instead of the large one */
 	plainabilitypopup: boolean | null = null;
+	/**
+	 * Fan game: how often each kind of ability shows its alert (sprite pop-up and big chat band), by category (see
+	 * ABILITY_POPUP_CATEGORIES). 'first' = alert the first time, then pop-up and plain chat text. A missing category
+	 * means the default, once per battle.
+	 */
+	abilitypopupfreq: Record<string, 'never' | 'battle' | 'switch' | 'always' | 'first'> = {};
 
 	/* Chat Preferences */
 	inchatpm: boolean | null = null;

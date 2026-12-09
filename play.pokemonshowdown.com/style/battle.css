@@ -250,6 +250,7 @@ License: GPLv2
 .statbar span.psn,
 .statbar span.slp,
 .statbar span.par,
+.statbar span.spt,
 .statbar span.frz {
 	padding: 1px 2px;
 	border: 0;
@@ -261,6 +262,10 @@ License: GPLv2
 }
 .statbar span.psn {
 	background: #A4009A;
+	color: #FFFFFF;
+}
+.statbar span.spt {
+	background: #735797;
 	color: #FFFFFF;
 }
 .statbar span.par {
@@ -511,6 +516,10 @@ License: GPLv2
 .battle .psnresult strong {
 	color: #FFFFFF;
 	background: #A4009A;
+}
+.battle .sptresult strong {
+	color: #FFFFFF;
+	background: #735797;
 }
 .battle .slpresult strong {
 	color: #FFFFFF;

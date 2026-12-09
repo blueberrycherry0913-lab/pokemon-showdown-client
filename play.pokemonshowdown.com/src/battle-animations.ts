@@ -1443,7 +1443,7 @@ export class BattleScene implements BattleSceneStub {
 		).join(' ');
 		this.resultAnim(pokemon, result, 'neutral');
 	}
-	resultAnim(pokemon: Pokemon, result: string, type: 'bad' | 'good' | 'neutral' | Dex.StatusName) {
+	resultAnim(pokemon: Pokemon, result: string, type: 'bad' | 'good' | 'neutral' | Dex.StatusName | 'spt') {
 		if (!this.animating) return;
 		let $effect = $('<div class="result ' + type + 'result"><strong>' + result + '</strong></div>');
 		this.$fx.append($effect);
@@ -2861,9 +2861,9 @@ export class PokemonSprite extends Sprite {
 		} else if (pokemon.status === 'par') {
 			status += '<span class="par">PAR</span> ';
 		} else if (pokemon.status === 'spt') {
-			status += '<span class="psn">SPT</span> ';
+			status += '<span class="spt">SPT</span> ';
 		} else if (pokemon.status === 'cur') {
-			status += '<span class="psn">CUR</span> ';
+			status += '<span class="spt">CUR</span> ';
 		} else if (pokemon.status === 'fsb') {
 			status += '<span class="frz">FSB</span> ';
 		} else if (pokemon.status === 'frz') {

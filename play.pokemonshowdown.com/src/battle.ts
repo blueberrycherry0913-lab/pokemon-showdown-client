@@ -1710,10 +1710,10 @@ export class Battle {
 			this.scene.resultAnim(pokemon, 'Frostbitten', 'frz');
 			break;
 		case 'spt':
-			this.scene.resultAnim(pokemon, 'Spited', 'psn');
+			this.scene.resultAnim(pokemon, 'Spited', 'spt');
 			break;
 		case 'cur':
-			this.scene.resultAnim(pokemon, 'Cursed', 'psn');
+			this.scene.resultAnim(pokemon, 'Cursed', 'spt');
 			break;
 		case 'slp':
 			this.scene.resultAnim(pokemon, 'Asleep', 'slp');
@@ -1758,8 +1758,8 @@ export class Battle {
 			brn: ['#EE5533', 'Burned', '5% HP/Turn • −25% Atk'],
 			scr: ['#EE5533', 'Scorched', '10% HP/Turn • −50% Atk'],
 			stun: ['#C9A400', 'Stunned', 'Flinches on its next action attempt • −25% Spe'],
-			spt: ['#7A5C99', 'Spited', '10% HP/Turn • no stat boost gains • moves cost +1 PP'],
-			cur: ['#7A5C99', 'Cursed', '10% HP/Turn, +10% each turn • stat boosts blocked and removed • moves cost +1 PP'],
+			spt: ['#735797', 'Spited', '10% HP/Turn • no stat boost gains • moves cost +1 PP'],
+			cur: ['#735797', 'Cursed', '10% HP/Turn, +10% each turn • stat boosts blocked and removed • moves cost +1 PP'],
 			slp: ['#8E7FBF', 'Asleep', '2 turns • heals 10% HP/Turn • +10% damage taken • wakes at 50% HP lost in a turn'],
 			fsb: ['#66BBDD', 'Frostbitten', '5% HP/Turn • −25% SpA'],
 			frz: ['#66BBDD', 'Frozen', '10% HP/Turn • −50% SpA'],

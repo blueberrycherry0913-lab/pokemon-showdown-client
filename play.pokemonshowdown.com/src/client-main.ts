@@ -112,10 +112,14 @@ class PSPrefs extends PSStreamModel<string | null> {
 	// Fan-game (FANGAME_CHANGES.md, 2026-12-05): 2D sprites are the default. Unticking it in Options is saved and wins.
 	bwgfx: boolean | null = true;
 	nopastgens: boolean | null = null;
+	/** Fan game: show the ability pop-up on the sprite at the normal small size instead of the large one */
+	plainabilitypopup: boolean | null = null;
 
 	/* Chat Preferences */
 	inchatpm: boolean | null = null;
 	noselfhighlight: boolean | null = null;
+	/** Fan game: show ability readouts in chat as small plain text instead of the highlighted band */
+	plainabilitychat: boolean | null = null;
 	temporarynotifications: boolean | null = null;
 	leavePopupRoom: boolean | null = null;
 	refreshprompt: boolean | null = null;

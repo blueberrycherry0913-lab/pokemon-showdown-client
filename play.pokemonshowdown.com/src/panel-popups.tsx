@@ -705,6 +705,8 @@ class OptionsPanel extends PSRoomPanel {
 		case 'refreshprompt':
 		case 'noanim':
 		case 'nopastgens':
+		case 'plainabilitychat':
+		case 'plainabilitypopup':
 		case 'noselfhighlight':
 		case 'leavePopupRoom':
 		case 'inchatpm':
@@ -824,8 +826,20 @@ class OptionsPanel extends PSRoomPanel {
 					name="nopastgens" checked={PS.prefs.nopastgens || false} type="checkbox" onChange={this.handleOnChange}
 				/> {TL`Use modern sprites for past generations`}</label>
 			</p>
+			<p>
+				<label class="checkbox"><input
+					name="plainabilitypopup" checked={PS.prefs.plainabilitypopup || false} type="checkbox"
+					onChange={this.handleOnChange}
+				/> Show ability pop-ups at the normal small size</label>
+			</p>
 			<hr />
 			<h3>{TL`Chat`}</h3>
+			<p>
+				<label class="checkbox"><input
+					name="plainabilitychat" checked={PS.prefs.plainabilitychat || false} type="checkbox"
+					onChange={this.handleOnChange}
+				/> Show ability readouts as plain text instead of the highlighted band</label>
+			</p>
 			<p>
 				<label class="checkbox"><input
 					name="blockPMs" checked={!!serverSettings.blockPMs} type="checkbox" onChange={this.handleOnChange}

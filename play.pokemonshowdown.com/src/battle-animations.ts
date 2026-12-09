@@ -1465,7 +1465,8 @@ export class BattleScene implements BattleSceneStub {
 	}
 	abilityActivateAnim(pokemon: Pokemon, result: string) {
 		if (!this.animating) return;
-		this.$fx.append(`<div class="result abilityresult"><strong>${result}</strong></div>`);
+		const plain = window.PS?.prefs.plainabilitypopup ? ' abilityresult-plain' : '';
+		this.$fx.append(`<div class="result abilityresult${plain}"><strong>${result}</strong></div>`);
 		let $effect = this.$fx.children().last();
 		$effect.delay(this.timeOffset).css({
 			display: 'block',

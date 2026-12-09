@@ -422,7 +422,7 @@ export class BattleLog {
 				return;
 			}
 			if (line) {
-				if (BattleLog.isAbilityMessage(args, kwArgs)) {
+				if (BattleLog.isAbilityMessage(args, kwArgs) && !window.PS?.prefs.plainabilitychat) {
 					this.abilityMessageFromLog(line);
 				} else {
 					this.messageFromLog(line);

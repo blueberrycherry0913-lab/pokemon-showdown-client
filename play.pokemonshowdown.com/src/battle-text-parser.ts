@@ -709,6 +709,19 @@ export class BattleTextParser {
 		return template + '\n';
 	}
 
+	/**
+	 * Fan game: an ability's chat readout is its short description (the design sheet's "Short Description"), so abilities
+	 * never need readout text of their own. Only abilities with a fan-game description use it; canon text is untouched.
+	 */
+	abilityReadout(effect: string | undefined) {
+		if (!effect) return '';
+		const id = BattleTextParser.effectId(effect);
+		const localized = BattleText[this.language]?.Abilities?.[id]?.fangame;
+		const english = BattleText.en?.Abilities?.[id]?.fangame;
+		const shortDesc = localized?.shortDesc || english?.shortDesc;
+		return typeof shortDesc === 'string' && shortDesc ? shortDesc + '\n' : '';
+	}
+
 	maybeAbility(effect: string | undefined, holder: string) {
 		if (!effect) return '';
 		if (!effect.startsWith('ability:')) return '';
@@ -1356,11 +1369,9 @@ export class BattleTextParser {
 			if (id === 'orichalcumpulse' && kwArgs.source) {
 				templateId = 'start';
 			}
-			// fan game (12/08/26): a `[variant] Slicing` tag picks the situational line `activateSlicing`
-			if (kwArgs.variant) templateId = 'activate' + kwArgs.variant;
 			let template = this.template(templateId, effect, 'NODEFAULT');
 			if (!template) {
-				if (line1) return line1; // Abilities don't have a default template
+				if (line1) return line1 + this.abilityReadout(effect); // Abilities don't have a default template
 				template = this.template('activate');
 				return line1 + this.render(template, { EFFECT: this.effect(effect) });
 			}
@@ -1590,6 +1601,9 @@ export class BattleTextParser {
 		case '-immune': {
 			const [, pokemon] = args;
 			const line1 = this.maybeAbility(kwArgs.from, kwArgs.of || pokemon);
+			// fan game: an ability that nullified something says what it does (its short description)
+			const readout = line1 ? this.abilityReadout(kwArgs.from?.slice(8).trim()) : '';
+			if (readout) return line1 + readout;
 			let template = this.template('block', kwArgs.from);
 			if (!template) {
 				const templateId = kwArgs.ohko ? 'immuneOHKO' : 'immune';

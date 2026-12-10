@@ -225,6 +225,7 @@ export class PSSearchResults extends preact.Component<{
 		const ability = search.dex.abilities.get(id);
 		if (!ability) return `<li class="result" value="${index}">Unrecognized ability</li>`;
 		const abilityText = search.dex.text.get(ability);
+		const abilityDesc = abilityText.desc || abilityText.shortDesc;
 		[matchStart, matchEnd] = getLocalizedMatch(abilityText.name, ability.name, matchStart, matchEnd);
 		const abilityName = id && ability.id !== 'noability' ?
 			this.renderNameHTML(abilityText.name, matchStart, matchEnd) :
@@ -234,7 +235,8 @@ export class PSSearchResults extends preact.Component<{
 			`class="${id === this.abilityId ? 'cur' : ''}" data-target="push" data-entry="ability|${escapeHTML(ability.name)}">` +
 			`<span class="col namecol">${abilityName}</span>` +
 			(errorMessage || '') +
-			(!errorMessage ? `<span class="col abilitydesccol">${escapeHTML(abilityText.shortDesc)}</span>` : '') +
+			// fan game (12/10/26): the full description, never the short one
+			(!errorMessage ? `<span class="col abilitydesccol">${escapeHTML(abilityDesc)}</span>` : '') +
 			`</a></li>`;
 	}
 

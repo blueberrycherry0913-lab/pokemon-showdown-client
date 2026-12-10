@@ -42,7 +42,8 @@ function addModText(Dex, text) {
 			for (const id in modData[table]) {
 				const { desc, shortDesc } = modData[table][id];
 				if (!desc && !shortDesc) continue;
-				const entry = { desc: desc || shortDesc, shortDesc: shortDesc || desc };
+				// fan game: no short descriptions (user, 12/10/26), the full one is used everywhere
+				const entry = { desc: desc || shortDesc, shortDesc: mod === 'fangame' ? desc || shortDesc : shortDesc || desc };
 				// fan game ability pages in the Pokedex: the design sheet's Origin / Hard Data / Changes (12/09/26)
 				for (const key of ['origin', 'hardData', 'changes', 'renamedFrom']) {
 					if (table === 'Abilities' && modData[table][id][key]) entry[key] = modData[table][id][key];

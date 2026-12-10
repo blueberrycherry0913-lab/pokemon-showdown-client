@@ -31,6 +31,8 @@ export class AbilityDexRoom extends PSRoom {
 	matchupTab: 'defense' | 'offense' = 'defense';
 	/** mod of the team's format (e.g. 'champions'), so abilities come from the right data */
 	mod = '';
+	/** the ability whose page is open (clicked on the Pokemon's page); '' = the Pokemon's page */
+	ability = '';
 	// eslint-disable-next-line no-useless-constructor
 	constructor(options: RoomOptions) {
 		super(options);
@@ -49,6 +51,7 @@ export class AbilityDexRoom extends PSRoom {
 		}
 		room.species = species;
 		room.mod = dex.modid || '';
+		room.ability = '';
 		if (PS.leftPanelWidth && PS.rightPanel !== room) {
 			PS.rightPanel = room;
 			PS.update();
@@ -201,6 +204,33 @@ const MATCHUP_ROWS: [number, string, string][] = [
 	[0, '0×', 'hsl(200,20%,65%)'],
 ];
 
+/** one Pokemon in the Shared Users list (a plain clickable row: icon + name) */
+const USER_STYLE = 'display:flex;align-items:center;gap:4px;text-align:left;font-size:12pt;padding:2px 4px;' +
+	'background:none;border:0;color:inherit;cursor:pointer';
+
+/** Origin badge colors on the ability page (user, 12/09/26) */
+const ORIGIN_COLORS: { [origin: string]: string } = {
+	New: '#A35BEA', Nerfed: '#E04848', Buffed: '#3FB950', Reworked: '#3D8BFD', Renamed: '#E3B814',
+};
+
+/**
+ * Every Pokemon that has `abilityName` (in this dex's data), in Pokedex order. Skips CAP / custom / Gigantamax
+ * entries and fan-game-hidden debug species (TESTER has no abilities anyway).
+ */
+function abilityUsers(dex: ModdedDex, abilityName: string) {
+	const users: Dex.Species[] = [];
+	const seen: { [id: string]: true } = {};
+	for (const id in window.BattlePokedex) {
+		const species = dex.species.get(id);
+		if (!species.exists || seen[species.id]) continue;
+		if (['CAP', 'Custom', 'Gigantamax', 'LGPE'].includes(species.isNonstandard || '') || species.forme === 'Gmax') continue;
+		if (!Object.values(species.abilities).includes(abilityName)) continue;
+		seen[species.id] = true;
+		users.push(species);
+	}
+	return users.sort((a, b) => a.num - b.num);
+}
+
 class AbilityDexPanel extends PSRoomPanel<AbilityDexRoom> {
 	static readonly id = 'abilitydex';
 	static readonly routes = ['abilitydex'];
@@ -239,8 +269,9 @@ class AbilityDexPanel extends PSRoomPanel<AbilityDexRoom> {
 			// an ability that is changing the type chart (and the chart is showing it) glows green
 			const changesChart = typeAbilities && !!abilityTable?.[toID(name)];
 			rows.push(<li
-				class="ability-dex-entry" key={name}
-				style={CARD_STYLE + (changesChart ? ';border-color:rgba(80,200,90,0.9);box-shadow:0 0 12px rgba(80,200,90,0.7)' : '')}
+				class="ability-dex-entry" key={name} data-ability={name} onClick={this.openAbility} title="Open this ability's page"
+				style={CARD_STYLE + ';cursor:pointer' +
+					(changesChart ? ';border-color:rgba(80,200,90,0.9);box-shadow:0 0 12px rgba(80,200,90,0.7)' : '')}
 			>
 				<strong style="display:block;font-size:20pt;margin-bottom:8px">{text.name || ability.name || name}</strong>
 				<div class="ability-dex-desc" style="font-size:14pt;line-height:1.4">
@@ -319,6 +350,84 @@ class AbilityDexPanel extends PSRoomPanel<AbilityDexRoom> {
 				})}
 			</div>
 		</div>;
+	}
+
+	openAbility = (ev: Event) => {
+		this.props.room.ability = (ev.currentTarget as HTMLElement).getAttribute('data-ability') || '';
+		this.props.room.update(null);
+	};
+
+	closeAbility = () => {
+		this.props.room.ability = '';
+		this.props.room.update(null);
+	};
+
+	openSpecies = (ev: Event) => {
+		this.props.room.species = (ev.currentTarget as HTMLElement).getAttribute('data-species') || '';
+		this.props.room.ability = '';
+		this.props.room.update(null);
+	};
+
+	/**
+	 * Ability page (12/09/26): name + Origin, then Description, Extra Data (only when there is some; the sheet's
+	 * "Hard Data" column), Shared Users and Changes boxes. The design
+	 * sheet info comes from the server's fangame ability data (BattleText.en.Abilities[id].fangame, see
+	 * build-translations and the server's tools/fangame/sync-ability-info.js).
+	 */
+	renderAbilityPage() {
+		const room = this.props.room;
+		const dex = room.mod ? Dex.mod(room.mod as ID) : Dex;
+		const ability = dex.abilities.get(room.ability);
+		const text = dex.text.get(ability);
+		const info = (BattleText.en?.Abilities?.[ability.id]?.fangame || {}) as {
+			origin?: string, hardData?: string, changes?: string, renamedFrom?: string,
+		};
+		const from = dex.species.get(room.species);
+		const users = abilityUsers(dex, ability.name).filter(species => species.id !== from.id);
+		const changes = [
+			info.renamedFrom && `Renamed from ${info.renamedFrom}.`,
+			info.changes,
+		].filter(Boolean).join(' ');
+		const originColor = ORIGIN_COLORS[info.origin || ''] || '#999999';
+		const box = (title: string, body: preact.ComponentChildren, extra = '') => <section
+			style={BOX_STYLE + ';margin-bottom:14px' + extra}
+		>
+			<h3 style="margin:0 0 8px;font-size:15pt">{title}</h3>
+			{body}
+		</section>;
+		const para = (value: string | undefined, empty: string) => value ?
+			<p style="margin:0;font-size:14pt;line-height:1.4">{value}</p> :
+			<p style="margin:0;font-size:13pt;opacity:0.6;font-style:italic">{empty}</p>;
+		return <>
+			<h2 style="font-size:24pt;display:flex;align-items:center;gap:14px">
+				<button
+					class="button" onClick={this.closeAbility} title={`Back to ${from.name}`}
+					style="font-size:14pt;padding:4px 12px"
+				>
+					<i class="fa fa-arrow-left" aria-hidden></i>
+				</button>
+				<span>{ability.name || room.ability}</span>
+				{info.origin && <small style={`font-size:13pt;font-weight:bold;color:${originColor};` +
+					`border:2px solid ${originColor};border-radius:6px;padding:1px 8px`}
+				>{info.origin}</small>}
+			</h2>
+			{box('Description', para(text.desc || text.shortDesc, 'No description yet.'))}
+			{info.hardData && box('Extra Data', para(info.hardData, ''))}
+			{box(`Shared Users: ${users.length} other Pok\u00e9mon`, <div
+				class="ability-dex-users"
+				style="height:150px;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:4px 10px"
+			>
+				{users.map(species => <button
+					key={species.id} data-species={species.name} onClick={this.openSpecies}
+					title={`Open ${species.name}`}
+					style={USER_STYLE}
+				>
+					<PSIcon pokemon={species.name} /> {species.name}
+				</button>)}
+			</div>)}
+			{box('Changes', para(changes,
+				info.origin === 'New' ? 'New ability: there is no base-game version.' : 'No changes from the base game.'))}
+		</>;
 	}
 
 	switchTab = (ev: Event) => {
@@ -409,7 +518,7 @@ class AbilityDexPanel extends PSRoomPanel<AbilityDexRoom> {
 				{room.canonChart ? 'Canon' : 'Fan game'}
 			</button>
 			<h1>Pok&eacute;dex</h1>
-			{this.renderAbilities()}
+			{room.ability ? this.renderAbilityPage() : this.renderAbilities()}
 		</div></PSPanelWrapper>;
 	}
 }

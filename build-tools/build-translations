@@ -42,9 +42,14 @@ function addModText(Dex, text) {
 			for (const id in modData[table]) {
 				const { desc, shortDesc } = modData[table][id];
 				if (!desc && !shortDesc) continue;
+				const entry = { desc: desc || shortDesc, shortDesc: shortDesc || desc };
+				// fan game ability pages in the Pokedex: the design sheet's Origin / Hard Data / Changes (12/09/26)
+				for (const key of ['origin', 'hardData', 'changes', 'renamedFrom']) {
+					if (table === 'Abilities' && modData[table][id][key]) entry[key] = modData[table][id][key];
+				}
 				text[table][id] = {
 					...text[table][id],
-					[mod]: { desc: desc || shortDesc, shortDesc: shortDesc || desc },
+					[mod]: entry,
 				};
 			}
 		}

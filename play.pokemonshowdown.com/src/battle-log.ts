@@ -422,9 +422,9 @@ export class BattleLog {
 				return;
 			}
 			if (line) {
-				if (BattleLog.isAbilityMessage(args, kwArgs) && !window.PS?.prefs.plainabilitychat &&
-					(this.scene?.battle.abilityBand ?? true)) {
-					this.abilityMessageFromLog(line);
+				if (BattleLog.isAbilityMessage(args, kwArgs)) {
+					const big = !window.PS?.prefs.plainabilitychat && (this.scene?.battle.abilityBand ?? true);
+					this.abilityMessageFromLog(line, args, kwArgs, big);
 				} else {
 					this.messageFromLog(line);
 				}
@@ -453,18 +453,32 @@ export class BattleLog {
 		const type = /^(.+) Type$/.exec(abilityName)?.[1];
 		return (type && BattleLog.TYPE_COLORS[type]) || '#0088AA';
 	}
+	/** The ability an ability-caused line is about (see isAbilityMessage) */
+	static abilityNameOf(args: Args, kwArgs?: KWArgs) {
+		if (args[0] === '-ability') return args[2] || '';
+		if (kwArgs?.from?.startsWith('ability:')) return kwArgs.from.slice(8).trim();
+		return args[2]?.startsWith('ability:') ? args[2].slice(8).trim() : '';
+	}
 	/**
-	 * Fan game (12/09/26): an ability's chat line is just its "[Ability]" header in larger bold text (no band, no
-	 * description: the battle isn't where abilities are learned), followed by whatever the line says as usual.
+	 * Fan game (12/09/26): an ability's chat line is just its "[Ability]" header (larger and bold when `big`; no band,
+	 * no description: the battle isn't where abilities are learned), followed by whatever the line says as usual.
+	 * The header is a link to the ability's Pokedex page (panels.tsx handles `name="openAbility"`).
 	 */
-	abilityMessageFromLog(line: string) {
-		const [html, sceneHtml] = BattleLog.parseLogMessage(line);
+	abilityMessageFromLog(line: string, args?: Args, kwArgs?: KWArgs, big = true) {
+		const [chatHtml, sceneHtml] = BattleLog.parseLogMessage(line);
 		this.scene?.message(sceneHtml);
-		const [header, ...rest] = html.split('<br />');
-		this.addDiv(
-			'battle-history',
-			`<strong style="font-size:1.15em">${header}</strong>${rest.length ? '<br />' + rest.join('<br />') : ''}`
-		);
+		const [header, ...rest] = chatHtml.split('<br />');
+		const ability = args ? BattleLog.abilityNameOf(args, kwArgs) : '';
+		const battle = this.scene?.battle;
+		const holder = args && battle ? battle.getPokemon(kwArgs?.of || args[1]) : null;
+		const style = big ? 'font-size:1.15em;font-weight:bold' : '';
+		const headerHtml = ability ?
+			`<button class="ability-link" name="openAbility" value="${BattleLog.escapeHTML(ability)}" ` +
+			`data-species="${BattleLog.escapeHTML(holder?.speciesForme || '')}" ` +
+			`data-mod="${BattleLog.escapeHTML(battle?.dex.modid || '')}" title="Open ${BattleLog.escapeHTML(ability)} in the Pok&eacute;dex" ` +
+			`style="${style};background:none;border:0;padding:0;color:inherit;font-family:inherit;cursor:pointer;text-decoration:underline dotted">${header}</button>` :
+			(big ? `<strong style="${style}">${header}</strong>` : header);
+		this.addDiv('battle-history', headerHtml + (rest.length ? '<br />' + rest.join('<br />') : ''));
 	}
 	addAFDMessage(args: Args, kwArgs: KWArgs = {}) {
 		if (!Dex.afdMode) return;

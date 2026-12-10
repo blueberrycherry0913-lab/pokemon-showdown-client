@@ -21,6 +21,7 @@ import {
 	NARROW_MODE_HEADER_WIDTH, PS, type PSRoom, type PSRoomFocusOptions, type RoomID, VERTICAL_HEADER_WIDTH,
 } from "./client-main";
 import type { ChatRoom } from "./panel-chat";
+import { AbilityDexRoom } from "./panel-abilitydex";
 import { PSHeader, PSMiniHeader } from "./panel-topbar";
 
 export const EXTERNAL_REDIRECTS = /^(appeals?|rooms?suggestions?|suggestions?|adminrequests?|bugs?|bugreports?|rules?|faq|credits?|privacy|contact|dex|insecure|oldclient)$/;
@@ -1480,6 +1481,12 @@ Supported file types:
 			PS.join('register' as RoomID, {
 				parentElem: elem,
 			});
+			return true;
+		case 'openAbility':
+			// fan game: an ability readout in a battle's chat opens that ability's Pokedex page
+			AbilityDexRoom.showAbility(
+				elem.value, elem.getAttribute('data-species') || '', elem.getAttribute('data-mod') || ''
+			);
 			return true;
 		case 'openOptions':
 			PS.join('options' as RoomID, {

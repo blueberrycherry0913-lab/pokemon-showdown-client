@@ -58,6 +58,20 @@ export class AbilityDexRoom extends PSRoom {
 		}
 		room.update(null);
 	}
+
+	/**
+	 * Open `ability`'s page in the Pokedex (e.g. from an ability readout in a battle's chat). Its back arrow leads to
+	 * `species` (the Pokemon whose ability it was) when given. Unlike showPokemon, this brings the Pokedex to the front.
+	 */
+	static showAbility(ability: string, species: string, mod: string) {
+		PS.join('abilitydex' as RoomID);
+		const room = PS.rooms['abilitydex'] as AbilityDexRoom | undefined;
+		if (!room) return;
+		if (species) room.species = species;
+		if (mod) room.mod = mod;
+		room.ability = ability;
+		room.update(null);
+	}
 }
 
 // Cards fill the panel's width: as many columns as fit, so fewer or more abilities just reflow

@@ -851,7 +851,7 @@ class OptionsPanel extends PSRoomPanel {
 				/> Show ability pop-ups at the normal small size</label>
 			</p>
 			<h3>Ability pop-ups</h3>
-			<p class="subtle">How often each kind of ability shows its alert: the sprite pop-up and the big chat band. The chat line itself always prints, as plain text when the alert is off.</p>
+			<p class="subtle">How often each kind of ability shows its alert: the sprite pop-up and the large bold chat line. The chat line itself always prints, as plain text when the alert is off.</p>
 			{ABILITY_POPUP_CATEGORIES.map(([category, examples]) => <p>
 				<label class="optlabel">
 					{category}<select
@@ -872,7 +872,7 @@ class OptionsPanel extends PSRoomPanel {
 				<label class="checkbox"><input
 					name="plainabilitychat" checked={PS.prefs.plainabilitychat || false} type="checkbox"
 					onChange={this.handleOnChange}
-				/> Show ability readouts as plain text instead of the highlighted band</label>
+				/> Show ability readouts as plain text instead of large bold text</label>
 			</p>
 			<p>
 				<label class="checkbox"><input

@@ -424,7 +424,7 @@ export class BattleLog {
 			if (line) {
 				if (BattleLog.isAbilityMessage(args, kwArgs) && !window.PS?.prefs.plainabilitychat &&
 					(this.scene?.battle.abilityBand ?? true)) {
-					this.abilityMessageFromLog(line, BattleLog.abilityColor(BattleLog.abilityNameOf(args, kwArgs)));
+					this.abilityMessageFromLog(line);
 				} else {
 					this.messageFromLog(line);
 				}
@@ -432,17 +432,11 @@ export class BattleLog {
 			break;
 		}
 	}
-	/** Fan game (12/08/26): ability activations are a big deal, so their chat line gets a highlighted band. */
+	/** Fan game (12/08/26): ability-caused lines, shown in larger bold text in chat (see abilityMessageFromLog). */
 	static isAbilityMessage(args: Args, kwArgs?: KWArgs) {
 		if (args[0] === '-ability') return true;
 		if (kwArgs?.from?.startsWith('ability:')) return true;
 		return ['-activate', '-block', '-immune', '-fail'].includes(args[0]) && !!args[2]?.startsWith('ability:');
-	}
-	/** The ability an ability-caused line is about (see isAbilityMessage) */
-	static abilityNameOf(args: Args, kwArgs?: KWArgs) {
-		if (args[0] === '-ability') return args[2] || '';
-		if (kwArgs?.from?.startsWith('ability:')) return kwArgs.from.slice(8).trim();
-		return args[2]?.startsWith('ability:') ? args[2].slice(8).trim() : '';
 	}
 	/** Fan game type colors (display names too: Beast = Normal, Chi = Fighting, Air = Flying, Mind = Psychic) */
 	static readonly TYPE_COLORS: { [type: string]: string } = {
@@ -452,20 +446,24 @@ export class BattleLog {
 		Dragon: '#6F35FC', Dark: '#705746', Steel: '#8F8FAE', Fairy: '#D685AD', Earth: '#A0783C', Cosmic: '#3E3A8C',
 	};
 	/**
-	 * Fan game: the color of an ability's chat band and pop-up. Type Abilities ("Fire Type", ...) use their type's
+	 * Fan game: the color of an ability's pop-up. Type Abilities ("Fire Type", ...) use their type's
 	 * color; every other ability uses the standard teal.
 	 */
 	static abilityColor(abilityName: string) {
 		const type = /^(.+) Type$/.exec(abilityName)?.[1];
 		return (type && BattleLog.TYPE_COLORS[type]) || '#0088AA';
 	}
-	abilityMessageFromLog(line: string, color = '#0088AA') {
+	/**
+	 * Fan game (12/09/26): an ability's chat line is just its "[Ability]" header in larger bold text (no band, no
+	 * description: the battle isn't where abilities are learned), followed by whatever the line says as usual.
+	 */
+	abilityMessageFromLog(line: string) {
 		const [html, sceneHtml] = BattleLog.parseLogMessage(line);
 		this.scene?.message(sceneHtml);
+		const [header, ...rest] = html.split('<br />');
 		this.addDiv(
 			'battle-history',
-			`<div style="padding:3px 0 3px 8px;margin:2px 0;border-left:4px solid ${color};background:${color}22;` +
-			`font-weight:bold">${html}</div>`
+			`<strong style="font-size:1.15em">${header}</strong>${rest.length ? '<br />' + rest.join('<br />') : ''}`
 		);
 	}
 	addAFDMessage(args: Args, kwArgs: KWArgs = {}) {

@@ -1775,11 +1775,11 @@ export class Battle {
 
 	/** Fan game: abilities whose full alert already showed this battle (or switch-in), for the "Ability pop-ups" setting. */
 	abilityPopupsSeen = new Set<string>();
-	/** set by activateAbility for the log line of the same step: should that chat line get the big band? */
+	/** set by activateAbility for the log line of the same step: should that chat line be the large bold one ("band")? */
 	abilityBand: boolean | undefined = undefined;
 	/**
 	 * Fan game "Ability pop-ups" setting, per kind of ability: Never / Once per battle / Once per switch-in / Every time /
-	 * "First time big, then plain". Decides both the sprite pop-up and the big chat band; the chat line itself always prints.
+	 * "First time big, then plain". Decides both the sprite pop-up and the large bold chat line; the chat line itself always prints.
 	 */
 	abilityAlertFor(pokemon: Pokemon, abilityName: string) {
 		const id = toID(abilityName);
@@ -1794,7 +1794,7 @@ export class Battle {
 			this.abilityPopupsSeen.add(key);
 			return { popup: true, band: true };
 		}
-		// already shown: "first big, then plain" keeps the pop-up but drops the band, the others drop both
+		// already shown: "first big, then plain" keeps the pop-up but drops the large chat line, the others drop both
 		return frequency === 'first' ? { popup: true, band: false } : { popup: false, band: false };
 	}
 	activateAbility(pokemon: Pokemon | null, effectOrName: Dex.Effect | string, isNotBase?: boolean) {

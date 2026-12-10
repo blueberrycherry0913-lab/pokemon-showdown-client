@@ -424,7 +424,7 @@ export class BattleLog {
 			if (line) {
 				if (BattleLog.isAbilityMessage(args, kwArgs) && !window.PS?.prefs.plainabilitychat &&
 					(this.scene?.battle.abilityBand ?? true)) {
-					this.abilityMessageFromLog(line);
+					this.abilityMessageFromLog(line, BattleLog.abilityColor(BattleLog.abilityNameOf(args, kwArgs)));
 				} else {
 					this.messageFromLog(line);
 				}
@@ -438,12 +438,33 @@ export class BattleLog {
 		if (kwArgs?.from?.startsWith('ability:')) return true;
 		return ['-activate', '-block', '-immune', '-fail'].includes(args[0]) && !!args[2]?.startsWith('ability:');
 	}
-	abilityMessageFromLog(line: string) {
+	/** The ability an ability-caused line is about (see isAbilityMessage) */
+	static abilityNameOf(args: Args, kwArgs?: KWArgs) {
+		if (args[0] === '-ability') return args[2] || '';
+		if (kwArgs?.from?.startsWith('ability:')) return kwArgs.from.slice(8).trim();
+		return args[2]?.startsWith('ability:') ? args[2].slice(8).trim() : '';
+	}
+	/** Fan game type colors (display names too: Beast = Normal, Chi = Fighting, Air = Flying, Mind = Psychic) */
+	static readonly TYPE_COLORS: { [type: string]: string } = {
+		Normal: '#A8A77A', Beast: '#A8A77A', Fire: '#EE8130', Water: '#6390F0', Electric: '#D9B30F', Grass: '#5FA83A',
+		Ice: '#4FB8C2', Fighting: '#C22E28', Chi: '#C22E28', Poison: '#A33EA1', Ground: '#C9A23F', Flying: '#8E74E0',
+		Air: '#8E74E0', Psychic: '#F95587', Mind: '#F95587', Bug: '#94A517', Rock: '#B6A136', Ghost: '#735797',
+		Dragon: '#6F35FC', Dark: '#705746', Steel: '#8F8FAE', Fairy: '#D685AD', Earth: '#A0783C', Cosmic: '#3E3A8C',
+	};
+	/**
+	 * Fan game: the color of an ability's chat band and pop-up. Type Abilities ("Fire Type", ...) use their type's
+	 * color; every other ability uses the standard teal.
+	 */
+	static abilityColor(abilityName: string) {
+		const type = /^(.+) Type$/.exec(abilityName)?.[1];
+		return (type && BattleLog.TYPE_COLORS[type]) || '#0088AA';
+	}
+	abilityMessageFromLog(line: string, color = '#0088AA') {
 		const [html, sceneHtml] = BattleLog.parseLogMessage(line);
 		this.scene?.message(sceneHtml);
 		this.addDiv(
 			'battle-history',
-			'<div style="padding:3px 0 3px 8px;margin:2px 0;border-left:4px solid #0088AA;background:#0088AA22;' +
+			`<div style="padding:3px 0 3px 8px;margin:2px 0;border-left:4px solid ${color};background:${color}22;` +
 			`font-weight:bold">${html}</div>`
 		);
 	}

@@ -15,6 +15,27 @@ import { BattleLog } from "./battle-log";
 import { Move, BattleNatures, fangameBaseFormat, fangameIV } from "./battle-dex-data";
 import { BattleTextParser } from "./battle-text-parser";
 
+/**
+ * Fan game: with "All Abilities Active" every Pokemon has all of its species' abilities at once, so the tooltips check
+ * all of them, not just the one in the set. Empty when the rule is off.
+ */
+export function fangameAllAbilities(
+	battle: Battle, pokemon: Pokemon | null, serverPokemon?: ServerPokemon | null
+): ID[] {
+	if (!battle.rules['All Abilities Active']) return [];
+	const speciesForme = pokemon?.getSpeciesForme() || serverPokemon?.speciesForme || '';
+	const species = battle.dex.species.get(speciesForme);
+	if (!species.exists) return [];
+	return Object.values(species.abilities).map(name => toID(name));
+}
+
+/** Fan game Burning Soul: Atk and SpA x1.75 at full HP, x1 at 50%, down to x0.25 at 1% (same formula as the server) */
+export function burningSoulMult(hp: number, maxhp: number) {
+	const percent = hp / maxhp * 100;
+	if (percent >= 50) return 1 + 0.75 * (percent - 50) / 50;
+	return Math.max(0.25, 1 - 0.75 * (50 - percent) / 49);
+}
+
 export class ModifiableValue {
 	value = 0;
 	maxValue = 0;
@@ -81,7 +102,8 @@ export class ModifiableValue {
 		return true;
 	}
 	tryAbility(abilityName: string) {
-		if (abilityName !== this.abilityName) return false;
+		if (abilityName !== this.abilityName && !fangameAllAbilities(this.battle, this.pokemon, this.serverPokemon)
+			.includes(toID(abilityName))) return false;
 		if (this.pokemon?.volatiles['gastroacid']) {
 			this.modComment(` (${abilityName} suppressed by Gastro Acid)`);
 			return false;
@@ -1393,8 +1415,21 @@ export class BattleTooltips {
 		}
 
 		let weather = this.battle.weather;
+
 		if (this.battle.abilityActive(['Air Lock', 'Cloud Nine'])) {
 			weather = '' as ID;
+		}
+
+		// fan game abilities that change stats (All Abilities Active: every species ability counts)
+		const fanAbilities = this.battle.dex.modid === 'fangame' ?
+			[ability, ...fangameAllAbilities(this.battle, clientPokemon, serverPokemon)] : [];
+		const burningSoul = this.fangameBurningSoul(clientPokemon, serverPokemon, fanAbilities);
+		if (burningSoul) {
+			for (const statName of ['atk', 'spa'] as const) stats[statName] = Math.floor(stats[statName] * burningSoul);
+		}
+		if (fanAbilities.includes('chlorophyll' as ID)) {
+			const sun = ['sunnyday', 'desolateland'].includes(weather) && item !== 'utilityumbrella';
+			stats.spe = Math.floor(stats.spe * (sun ? 1.5 : 1.1));
 		}
 
 		if (item === 'choiceband' && !clientPokemon?.volatiles['dynamax']) {
@@ -1421,7 +1456,7 @@ export class BattleTooltips {
 			}
 			if (item !== 'utilityumbrella') {
 				if (weather === 'sunnyday' || weather === 'desolateland') {
-					if (ability === 'chlorophyll') {
+					if (ability === 'chlorophyll' && this.battle.dex.modid !== 'fangame') {
 						speedModifiers.push(2);
 					}
 					if (ability === 'solarpower') {
@@ -1688,16 +1723,39 @@ export class BattleTooltips {
 		return null;
 	}
 
-	/** Alt view only (fan game): why the stats changed, e.g. "Def & SpD −10% (Poisoned)" */
-	fangameStatNotes(clientPokemon: Pokemon | null) {
+	/** Fan game Burning Soul multiplier for this Pokemon right now, or 0 if it doesn't have the ability */
+	fangameBurningSoul(
+		clientPokemon: Pokemon | null, serverPokemon: ServerPokemon | null | undefined, abilities: string[]
+	) {
+		if (!abilities.includes('burningsoul')) return 0;
+		const hp = serverPokemon ? serverPokemon.hp : clientPokemon?.hp;
+		const maxhp = serverPokemon ? serverPokemon.maxhp : clientPokemon?.maxhp;
+		if (!hp || !maxhp) return 0;
+		return burningSoulMult(hp, maxhp);
+	}
+
+	/** Alt view only (fan game): why the stats changed, e.g. "Def & SpD −10% (Poisoned)", "Atk & SpA +38% (Burning Soul)" */
+	fangameStatNotes(clientPokemon: Pokemon | null, serverPokemon?: ServerPokemon | null) {
 		if (!BattleTooltips.altHeld || !clientPokemon) return '';
+		let buf = '';
 		const mods = this.fangameStatusMods(clientPokemon.status);
-		if (!mods) return '';
-		return `<p><small>${mods.label} <strong class="stat-lowered">${mods.percent}%</strong> (${mods.name})</small></p>`;
+		if (mods) {
+			buf += `<p><small>${mods.label} <strong class="stat-lowered">${mods.percent}%</strong> (${mods.name})</small></p>`;
+		}
+		const ability = toID(clientPokemon.effectiveAbility(serverPokemon || undefined) ?? serverPokemon?.ability);
+		const burningSoul = this.fangameBurningSoul(clientPokemon, serverPokemon,
+			[ability, ...fangameAllAbilities(this.battle, clientPokemon, serverPokemon)]);
+		if (burningSoul && burningSoul !== 1) {
+			const percent = Math.round((burningSoul - 1) * 100);
+			const cls = percent > 0 ? 'stat-boosted' : 'stat-lowered';
+			const sign = percent > 0 ? '+' : '';
+			buf += `<p><small>Atk &amp; SpA <strong class="${cls}">${sign}${percent}%</strong> (Burning Soul)</small></p>`;
+		}
+		return buf;
 	}
 
 	renderStats(clientPokemon: Pokemon | null, serverPokemon?: ServerPokemon | null, short?: boolean) {
-		return this.renderStatsInner(clientPokemon, serverPokemon, short) + this.fangameStatNotes(clientPokemon);
+		return this.renderStatsInner(clientPokemon, serverPokemon, short) + this.fangameStatNotes(clientPokemon, serverPokemon);
 	}
 
 	renderStatsInner(clientPokemon: Pokemon | null, serverPokemon?: ServerPokemon | null, short?: boolean) {
@@ -2769,6 +2827,9 @@ export class BattleTooltips {
 		}
 		if (move.flags['contact']) {
 			value.abilityModify(1.3, "Tough Claws");
+		}
+		if (move.flags['cannon' as keyof typeof move.flags]) {
+			value.abilityModify(1.25, "Heavy Cannon");
 		}
 		if (move.flags['sound']) {
 			value.abilityModify(1.3, "Punk Rock");

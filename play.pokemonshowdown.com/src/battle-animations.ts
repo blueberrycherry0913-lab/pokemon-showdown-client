@@ -1466,7 +1466,10 @@ export class BattleScene implements BattleSceneStub {
 	abilityActivateAnim(pokemon: Pokemon, result: string) {
 		if (!this.animating) return;
 		const plain = window.PS?.prefs.plainabilitypopup ? ' abilityresult-plain' : '';
-		this.$fx.append(`<div class="result abilityresult${plain}"><strong>${result}</strong></div>`);
+		// fan game: Type Abilities pop up in their type's color
+		const color = BattleLog.abilityColor(result);
+		const style = color === '#0088AA' ? '' : ` style="background:${color};box-shadow:0 0 6px ${color}"`;
+		this.$fx.append(`<div class="result abilityresult${plain}"><strong${style}>${result}</strong></div>`);
 		let $effect = this.$fx.children().last();
 		$effect.delay(this.timeOffset).css({
 			display: 'block',

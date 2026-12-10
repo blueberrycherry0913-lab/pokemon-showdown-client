@@ -716,8 +716,9 @@ export class BattleTextParser {
 	abilityReadout(effect: string | undefined) {
 		if (!effect) return '';
 		const id = BattleTextParser.effectId(effect);
-		const localized = BattleText[this.language]?.Abilities?.[id]?.fangame;
-		const english = BattleText.en?.Abilities?.[id]?.fangame;
+		type FanText = { shortDesc?: string } | undefined;
+		const localized = BattleText[this.language]?.Abilities?.[id]?.fangame as FanText;
+		const english = BattleText.en?.Abilities?.[id]?.fangame as FanText;
 		const shortDesc = localized?.shortDesc || english?.shortDesc;
 		return typeof shortDesc === 'string' && shortDesc ? shortDesc + '\n' : '';
 	}

@@ -419,8 +419,15 @@ export class Pokemon implements PokemonDetails, PokemonHealth {
 		if (!this.boosts[boostStat]) {
 			return '1&times;&nbsp;' + boostStatTable[boostStat];
 		}
-		if (this.boosts[boostStat] > 6) this.boosts[boostStat] = 6;
-		if (this.boosts[boostStat] < -6) this.boosts[boostStat] = -6;
+		const stageLimit = this.side.battle.getStageLimit();
+		if (this.boosts[boostStat] > stageLimit) this.boosts[boostStat] = stageLimit;
+		if (this.boosts[boostStat] < -stageLimit) this.boosts[boostStat] = -stageLimit;
+		if (this.side.battle.dex.modid === 'fangame') {
+			// fan game (12/11/26): every stage is +0.25x (drops are the reciprocal), 8 stages max; accuracy and evasion too
+			const factor = this.side.battle.stageFactor(Math.abs(this.boosts[boostStat]));
+			const shown = this.boosts[boostStat] > 0 ? factor : 1 / factor;
+			return `${Number(shown.toFixed(2))}&times;&nbsp;${boostStatTable[boostStat]}`;
+		}
 		const isRBY = this.side.battle.gen <= 1 && !this.side.battle.tier.includes('Stadium');
 		if (!isRBY && (boostStat === 'accuracy' || boostStat === 'evasion')) {
 			if (this.boosts[boostStat] > 0) {
@@ -1155,6 +1162,14 @@ export class Battle {
 
 	gen = 8;
 	dex: ModdedDex = Dex;
+	/** Highest stat stage. Stock: 6. Fan game: 8 (12/11/26) */
+	getStageLimit() {
+		return this.dex.modid === 'fangame' ? 8 : 6;
+	}
+	/** How strong `steps` stat stages are (a boost multiplies by it, a drop divides). Stock 1 + steps / 2, fan game 1 + steps / 4 */
+	stageFactor(steps: number) {
+		return this.dex.modid === 'fangame' ? 1 + steps / 4 : 1 + steps / 2;
+	}
 	teamPreviewCount = 0;
 	speciesClause = false;
 	tier = '';

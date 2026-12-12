@@ -1316,7 +1316,15 @@ export class BattleTooltips {
 			const boostLevel = clientPokemon.boosts[clientStatName];
 			if (boostLevel) {
 				let boostTable = [1, 1.5, 2, 2.5, 3, 3.5, 4];
-				if (boostLevel > 0) {
+				if (this.battle.dex.modid === 'fangame') {
+					// fan game (12/11/26): +0.25x per stage, 8 stages max
+					const stageFactor = this.battle.stageFactor(Math.min(Math.abs(boostLevel), this.battle.getStageLimit()));
+					if (boostLevel > 0) {
+						stats[statName] *= stageFactor;
+					} else {
+						stats[statName] /= stageFactor;
+					}
+				} else if (boostLevel > 0) {
 					stats[statName] *= boostTable[boostLevel];
 				} else {
 					if (this.battle.gen <= 2) boostTable = [1, 100 / 66, 2, 2.5, 100 / 33, 100 / 28, 4];
@@ -2559,7 +2567,18 @@ export class BattleTooltips {
 		value.set(accuracyAfterChain);
 
 		// Unlike for Atk, Def, etc. accuracy and evasion boosts are applied after modifiers
-		if (pokemon?.boosts.accuracy) {
+		if (pokemon?.boosts.accuracy && this.battle.dex.modid === 'fangame') {
+			// fan game (12/11/26): +0.25x per stage, 8 stages max
+			const stages = Math.min(Math.abs(pokemon.boosts.accuracy), this.battle.getStageLimit());
+			const stageFactor = this.battle.stageFactor(stages);
+			if (pokemon.boosts.accuracy > 0) {
+				value.set(Math.floor(value.value * stageFactor));
+				accMods.push({ label: `Accuracy +${stages}`, factor: stageFactor });
+			} else {
+				value.set(Math.floor(value.value / stageFactor));
+				accMods.push({ label: `Accuracy -${stages}`, factor: 1 / stageFactor });
+			}
+		} else if (pokemon?.boosts.accuracy) {
 			if (pokemon.boosts.accuracy > 0) {
 				value.set(Math.floor(value.value * (pokemon.boosts.accuracy + 3) / 3));
 				accMods.push({ label: `Accuracy +${pokemon.boosts.accuracy}`, factor: (pokemon.boosts.accuracy + 3) / 3 });

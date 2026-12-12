@@ -718,7 +718,7 @@ export class BattleTooltips {
 	/** Alt view (fan game): the accuracy as a chain of the user's modifiers, e.g. "100% &times; 1.3 (Compound Eyes) = 130%" */
 	fangameAccuracyChain(value: ModifiableValue) {
 		const chain = value.accChain;
-		if (!chain || !chain.mods.length || !value.value) return '';
+		if (!chain?.mods.length || !value.value) return '';
 		let text = `${value.round(chain.base)}%`;
 		for (const mod of chain.mods) {
 			text += ` &times; ${value.round(mod.factor)} (${mod.label})`;
@@ -1331,14 +1331,8 @@ export class BattleTooltips {
 			clientPokemon?.effectiveAbility(serverPokemon) ?? (serverPokemon.ability || serverPokemon.baseAbility)
 		);
 
-		// fan game: Poison / Toxic lower Def and Sp. Def, Burn / Scorch lower Atk (the server applies the same factors)
-		const fanStatus = this.fangameStatusMods(pokemon.status);
-		if (fanStatus && !(fanStatus.stats[0] === 'atk' && ability === 'guts')) {
-			for (const statName of fanStatus.stats) {
-				const modifier = Math.floor(fanStatus.factor * 4096);
-				stats[statName] = Math.floor((Math.floor(stats[statName] * modifier) + 2047) / 4096);
-			}
-		}
+		// fan game (12/11/26): no status touches Atk / Def / SpA / SpD any more (only Stun and Paralysis touch Speed, below);
+		// Burn / Frostbite / Poison change the damage instead, see getMoveBasePower and fangameStatusMods
 
 		// check for burn, paralysis, guts, quick feet
 		if (pokemon.status) {
@@ -1708,18 +1702,24 @@ export class BattleTooltips {
 		return stats;
 	}
 
-	/** fan game status effects on stats: Poison x0.9, Toxic x0.75 on Def and Sp. Def */
+	/**
+	 * Fan game (12/11/26): what a status does to damage (no status touches Atk / Def / SpA / SpD any more; Stun and
+	 * Paralysis still lower Speed): Burn -25% / Scorch -50% on the holder's Physical damage, Frostbite -25% / Freeze
+	 * -50% on its Special damage, Poison x1.1, Toxic x1.25 and Sleep x1.1 damage taken from attacks.
+	 */
 	fangameStatusMods(status: string | undefined) {
 		if (this.battle.dex.modid !== 'fangame') return null;
-		const defs = ['def', 'spd'] as const;
-		const atk = ['atk'] as const;
-		const spa = ['spa'] as const;
-		if (status === 'psn') return { name: 'Poisoned', percent: -10, factor: 0.9, stats: defs, label: 'Def &amp; SpD' };
-		if (status === 'tox') return { name: 'Toxic', percent: -25, factor: 0.75, stats: defs, label: 'Def &amp; SpD' };
-		if (status === 'brn') return { name: 'Burned', percent: -25, factor: 0.75, stats: atk, label: 'Atk' };
-		if (status === 'scr') return { name: 'Scorched', percent: -50, factor: 0.5, stats: atk, label: 'Atk' };
-		if (status === 'fsb') return { name: 'Frostbitten', percent: -25, factor: 0.75, stats: spa, label: 'SpA' };
-		if (status === 'frz') return { name: 'Frozen', percent: -50, factor: 0.5, stats: spa, label: 'SpA' };
+		const down = (text: string) => `<strong class="stat-lowered">${text}</strong>`;
+		const table: { [status: string]: { name: string, text: string } } = {
+			psn: { name: 'Poisoned', text: `Takes ${down('+10%')} damage from attacks` },
+			tox: { name: 'Toxic', text: `Takes ${down('+25%')} damage from attacks` },
+			slp: { name: 'Asleep', text: `Takes ${down('+10%')} damage from attacks` },
+			brn: { name: 'Burned', text: `Physical damage ${down('&minus;25%')}` },
+			scr: { name: 'Scorched', text: `Physical damage ${down('&minus;50%')}` },
+			fsb: { name: 'Frostbitten', text: `Special damage ${down('&minus;25%')}` },
+			frz: { name: 'Frozen', text: `Special damage ${down('&minus;50%')}` },
+		};
+		if (status && table[status]) return table[status];
 		return null;
 	}
 
@@ -1734,14 +1734,14 @@ export class BattleTooltips {
 		return burningSoulMult(hp, maxhp);
 	}
 
-	/** Alt view only (fan game): why the stats changed, e.g. "Def & SpD −10% (Poisoned)", "Atk & SpA +38% (Burning Soul)" */
+	/** Alt view only (fan game): why the stats / damage changed, e.g. "Physical damage −50% (Burned)", "Atk & SpA +38% (Burning Soul)" */
 	fangameStatNotes(clientPokemon: Pokemon | null, serverPokemon?: ServerPokemon | null) {
-		if (!BattleTooltips.altHeld || !clientPokemon) return '';
+		if (!clientPokemon) return '';
 		let buf = '';
+		// what the status does to damage is always shown (12/11/26); the rest of this is Alt only
 		const mods = this.fangameStatusMods(clientPokemon.status);
-		if (mods) {
-			buf += `<p><small>${mods.label} <strong class="stat-lowered">${mods.percent}%</strong> (${mods.name})</small></p>`;
-		}
+		if (mods) buf += `<p><small>${mods.text} (${mods.name})</small></p>`;
+		if (!BattleTooltips.altHeld) return buf;
 		const ability = toID(clientPokemon.effectiveAbility(serverPokemon || undefined) ?? serverPokemon?.ability);
 		const burningSoul = this.fangameBurningSoul(clientPokemon, serverPokemon,
 			[ability, ...fangameAllAbilities(this.battle, clientPokemon, serverPokemon)]);
@@ -2957,7 +2957,25 @@ export class BattleTooltips {
 		}
 
 		// Burn isn't really a base power modifier, so it needs to be applied after the Tera BP floor
-		if (this.battle.gen > 2 && serverPokemon.status === 'brn' && move.id !== 'facade' && move.category === 'Physical') {
+		if (this.battle.dex.modid === 'fangame') {
+			// fan game (12/11/26): Burn x0.75 / Scorch x0.5 on Physical damage, Frostbite x0.75 / Freeze x0.5 on Special, a
+			// Poisoned / Toxic target takes x1.1 / x1.25 (the server applies the same factors; no stat is touched)
+			const status = serverPokemon.status;
+			const burned = status === 'brn' || status === 'scr';
+			if (burned && move.category === 'Physical' && move.id !== 'facade') {
+				if (!value.tryAbility("Guts")) value.modify(status === 'scr' ? 0.5 : 0.75, status === 'scr' ? 'Scorch' : 'Burn');
+			}
+			if ((status === 'fsb' || status === 'frz') && move.category === 'Special') {
+				value.modify(status === 'frz' ? 0.5 : 0.75, status === 'frz' ? 'Freeze' : 'Frostbite');
+			}
+			if (target && move.category !== 'Status') {
+				if (target.status === 'psn') value.modify(1.1, 'Poisoned target');
+				if (target.status === 'tox') value.modify(1.25, 'Badly poisoned target');
+				if (target.status === 'slp') value.modify(1.1, 'Sleeping target');
+			}
+		} else if (
+			this.battle.gen > 2 && serverPokemon.status === 'brn' && move.id !== 'facade' && move.category === 'Physical'
+		) {
 			if (!value.tryAbility("Guts")) value.modify(0.5, 'Burn');
 		}
 

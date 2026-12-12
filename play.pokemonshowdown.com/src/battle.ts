@@ -1753,16 +1753,16 @@ export class Battle {
 		if (this.dex.modid !== 'fangame') return;
 		// [color (matches the stat-bar badge), name, what it does]
 		const info: { [status: string]: [string, string, string] } = {
-			psn: ['#A4009A', 'Poisoned', '5% HP/Turn • −10% Def & SpD'],
-			tox: ['#A4009A', 'Toxic', '15% HP/Turn • −25% Def & SpD'],
-			brn: ['#EE5533', 'Burned', '5% HP/Turn • −25% Atk'],
-			scr: ['#EE5533', 'Scorched', '10% HP/Turn • −50% Atk'],
+			psn: ['#A4009A', 'Poisoned', '5% HP/Turn • target takes +10% damage from attacks'],
+			tox: ['#A4009A', 'Toxic', '15% HP/Turn • target takes +25% damage from attacks'],
+			brn: ['#EE5533', 'Burned', '5% HP/Turn • its Physical attacks deal −25% damage'],
+			scr: ['#EE5533', 'Scorched', '10% HP/Turn • its Physical attacks deal −50% damage'],
 			stun: ['#C9A400', 'Stunned', 'Flinches on its next action attempt • −25% Spe'],
 			spt: ['#735797', 'Spited', '10% HP/Turn • no stat boost gains • moves cost +1 PP'],
 			cur: ['#735797', 'Cursed', '10% HP/Turn, +10% each turn • stat boosts blocked and removed • moves cost +1 PP'],
 			slp: ['#8E7FBF', 'Asleep', '2 turns • heals 10% HP/Turn • +10% damage taken • wakes at 50% HP lost in a turn'],
-			fsb: ['#66BBDD', 'Frostbitten', '5% HP/Turn • −25% SpA'],
-			frz: ['#66BBDD', 'Frozen', '10% HP/Turn • −50% SpA'],
+			fsb: ['#66BBDD', 'Frostbitten', '5% HP/Turn • its Special attacks deal −25% damage'],
+			frz: ['#66BBDD', 'Frozen', '10% HP/Turn • its Special attacks deal −50% damage'],
 			par: ['#C9A400', 'Paralyzed', 'Staggered on its next action attempt • −50% Spe • priority 1+ moves lose 1 stage'],
 		};
 		const entry = info[status];

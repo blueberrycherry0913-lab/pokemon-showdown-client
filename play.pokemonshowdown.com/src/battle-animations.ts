@@ -1838,6 +1838,7 @@ export class PokemonSprite extends Sprite {
 		throatchop: ['Throat Chop', 'bad'],
 		confusion: ['Confused', 'bad'],
 		charm: ['Charmed', 'bad'],
+		abilitydisable: ['Abilities off', 'bad'],
 		healblock: ['Heal Block', 'bad'],
 		yawn: ['Drowsy', 'bad'],
 		flashfire: ['Flash Fire', 'good'],

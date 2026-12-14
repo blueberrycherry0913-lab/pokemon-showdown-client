@@ -1789,6 +1789,7 @@ export class Battle {
 			slp: ['#8E7FBF', 'Asleep', '2 turns • heals 10% HP/Turn • +10% damage taken • wakes at 50% HP lost in a turn'],
 			confusion: ['#D6457A', 'Confused', '3 turns • attacks take 25% recoil • a missed or blocked attack costs 25% max HP'],
 			charm: ['#D685AD', 'Charmed', '3 turns • deals 75% less damage to the Pokémon that charmed it'],
+			abilitydisable: ['#7038F8', 'Abilities Disabled', 'this turn and the next • Type Innates still work'],
 			fsb: ['#66BBDD', 'Frostbitten', '5% HP/Turn • its Special attacks deal −25% damage'],
 			frz: ['#66BBDD', 'Frozen', '10% HP/Turn • its Special attacks deal −50% damage'],
 			par: ['#C9A400', 'Paralyzed', 'Staggered on its next action attempt • −50% Spe • priority 1+ moves lose 1 stage'],
@@ -2872,6 +2873,9 @@ export class Battle {
 			case 'charm':
 				this.scene.resultAnim(poke, 'Charmed', 'bad');
 				break;
+			case 'abilitydisable':
+				this.scene.resultAnim(poke, 'Abilities off', 'bad');
+				break;
 			case 'yawn':
 				this.scene.resultAnim(poke, 'Drowsy', 'slp');
 				break;
@@ -2990,7 +2994,7 @@ export class Battle {
 			}
 			this.scene.updateStatbar(poke);
 			this.log(args, kwArgs);
-			if ((effect.id === 'confusion' || effect.id === 'charm') && !kwArgs.already) {
+			if (['confusion', 'charm', 'abilitydisable'].includes(effect.id) && !kwArgs.already) {
 				this.addFangameStatusChip(effect.id);
 			}
 			break;

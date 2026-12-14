@@ -74,6 +74,19 @@ const FANGAME_ONLY_MOVES = {};
 		FANGAME_ONLY_MOVES[id] = entry;
 		Dex.data.Moves[id] = entry;
 	}
+	// renamed moves: whoever learned the old one learns the new one instead (matches the mod's scripts.ts)
+	const renamed = [['poisonfang', 'venomousfang'], ['psychicfangs', 'psykerfang']];
+	for (const table of [Dex.data.Learnsets, Dex.mod('champions').data.Learnsets]) {
+		for (const id in table) {
+			const learnset = table[id].learnset;
+			if (!learnset) continue;
+			for (const [from, to] of renamed) {
+				if (!learnset[from]) continue;
+				learnset[to] = learnset[from];
+				delete learnset[from];
+			}
+		}
+	}
 }
 
 function es3stringify(obj) {

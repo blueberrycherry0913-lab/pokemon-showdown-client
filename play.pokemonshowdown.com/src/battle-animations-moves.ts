@@ -38522,6 +38522,7 @@ BattleMoveAnims['nightmare'] = { anim: BattleMoveAnims['nightshade'].anim };
 BattleMoveAnims['captivate'] = { anim: BattleMoveAnims['attract'].anim };
 BattleMoveAnims['charm'] = { anim: BattleMoveAnims['attract'].anim };
 BattleMoveAnims['lovebite'] = { anim: BattleMoveAnims['bite'].anim };
+BattleMoveAnims['armorpiercer'] = { anim: BattleMoveAnims['armorcannon'].anim };
 BattleMoveAnims['venomousfang'] = { anim: BattleMoveAnims['poisonfang'].anim };
 BattleMoveAnims['psykerfang'] = { anim: BattleMoveAnims['psychicfangs'].anim };
 BattleMoveAnims['hollowmaw'] = { anim: BattleMoveAnims['crunch'].anim };

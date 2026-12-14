@@ -38521,6 +38521,7 @@ BattleMoveAnims['nightmare'] = { anim: BattleMoveAnims['nightshade'].anim };
 
 BattleMoveAnims['captivate'] = { anim: BattleMoveAnims['attract'].anim };
 BattleMoveAnims['charm'] = { anim: BattleMoveAnims['attract'].anim };
+BattleMoveAnims['lovebite'] = { anim: BattleMoveAnims['bite'].anim };
 BattleMoveAnims['flatter'] = { anim: BattleMoveAnims['attract'].anim };
 
 BattleMoveAnims['armthrust'] = { anim: BattleMoveAnims['smellingsalts'].anim };

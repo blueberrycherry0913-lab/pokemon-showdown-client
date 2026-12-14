@@ -1787,6 +1787,7 @@ export class Battle {
 			spt: ['#735797', 'Spited', '10% HP/Turn • no stat boost gains • moves cost +1 PP'],
 			cur: ['#735797', 'Cursed', '10% HP/Turn, +10% each turn • stat boosts blocked and removed • moves cost +1 PP'],
 			slp: ['#8E7FBF', 'Asleep', '2 turns • heals 10% HP/Turn • +10% damage taken • wakes at 50% HP lost in a turn'],
+			confusion: ['#D6457A', 'Confused', '3 turns • attacks take 25% recoil • a missed or blocked attack costs 25% max HP'],
 			fsb: ['#66BBDD', 'Frostbitten', '5% HP/Turn • its Special attacks deal −25% damage'],
 			frz: ['#66BBDD', 'Frozen', '10% HP/Turn • its Special attacks deal −50% damage'],
 			par: ['#C9A400', 'Paralyzed', 'Staggered on its next action attempt • −50% Spe • priority 1+ moves lose 1 stage'],
@@ -2985,6 +2986,7 @@ export class Battle {
 			}
 			this.scene.updateStatbar(poke);
 			this.log(args, kwArgs);
+			if (effect.id === 'confusion' && !kwArgs.already) this.addFangameStatusChip(effect.id);
 			break;
 		}
 		case '-end': {

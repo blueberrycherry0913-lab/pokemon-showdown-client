@@ -52,6 +52,8 @@ export class ModifiableValue {
 	pokemon: Pokemon;
 	serverPokemon: ServerPokemon;
 	itemName: string;
+	/** fan game Two Held Items: the second held item, '' if none */
+	itemName2: string;
 	abilityName: string;
 	weatherName: string;
 	isAccuracy = false;
@@ -62,6 +64,7 @@ export class ModifiableValue {
 		this.serverPokemon = serverPokemon;
 
 		this.itemName = this.battle.dex.items.get(serverPokemon.item).name;
+		this.itemName2 = this.battle.dex.items.get(serverPokemon.item2 || '').name;
 		const ability = serverPokemon.ability || pokemon?.ability || serverPokemon.baseAbility;
 		this.abilityName = this.battle.dex.abilities.get(ability).name;
 		this.weatherName = this.battle.dex.moves.get(battle.weather).exists ?
@@ -83,7 +86,7 @@ export class ModifiableValue {
 		this.comment.push(text);
 	}
 	tryItem(itemName: string) {
-		if (itemName !== this.itemName) return false;
+		if (itemName !== this.itemName && itemName !== this.itemName2) return false;
 		if (this.battle.hasPseudoWeather('Magic Room')) {
 			this.modComment(` (${itemName} suppressed by Magic Room)`);
 			return false;
@@ -1176,6 +1179,7 @@ export class BattleTooltips {
 				itemEffect += clientPokemon.prevItemEffect ? prevItem + ' was ' + clientPokemon.prevItemEffect : 'was ' + prevItem;
 			}
 			if (serverPokemon.item) item = TL(this.battle.dex.items.get(serverPokemon.item));
+			if (serverPokemon.item2) item += `, ${TL(this.battle.dex.items.get(serverPokemon.item2))}`;
 			if (itemEffect) itemEffect = ' (' + itemEffect + ')';
 			if (item) itemText = `<small>${TL.label(TL`Item`)}</small>` + item + itemEffect;
 		} else if (clientPokemon) {
@@ -1188,6 +1192,7 @@ export class BattleTooltips {
 				itemEffect += clientPokemon.prevItemEffect ? prevItem + ' was ' + clientPokemon.prevItemEffect : 'was ' + prevItem;
 			}
 			if (pokemon.item) item = TL(this.battle.dex.items.get(pokemon.item));
+			if (pokemon.item2) item += `${item ? ', ' : ''}${TL(this.battle.dex.items.get(pokemon.item2))}`;
 			if (itemEffect) itemEffect = ' (' + itemEffect + ')';
 			if (item) itemText = `<small>${TL.label(TL`Item`)}</small>` + item + itemEffect;
 		}
@@ -1364,16 +1369,19 @@ export class BattleTooltips {
 			return stats;
 		}
 
-		let item = toID(serverPokemon.item);
+		// every held item counts (fan game Two Held Items)
+		let held = [toID(serverPokemon.item), toID(serverPokemon.item2)].filter(Boolean);
 		let speedHalvingEVItems = [
 			'machobrace', 'poweranklet', 'powerband', 'powerbelt', 'powerbracer', 'powerlens', 'powerweight',
 		];
 		if (
-			(ability === 'klutz' && !speedHalvingEVItems.includes(item)) ||
+			ability === 'klutz' ||
 			this.battle.hasPseudoWeather('Magic Room') ||
 			clientPokemon?.volatiles['embargo']
 		) {
-			item = '' as ID;
+			// Klutz still leaves the Speed-halving training items working
+			const suppressed = this.battle.hasPseudoWeather('Magic Room') || clientPokemon?.volatiles['embargo'];
+			held = suppressed ? [] : held.filter(id => speedHalvingEVItems.includes(id));
 		}
 
 		const species = this.battle.dex.species.get(serverPokemon.speciesForme).baseSpecies;
@@ -1385,22 +1393,22 @@ export class BattleTooltips {
 
 		// check for light ball, thick club, metal/quick powder
 		// the only stat modifying items in gen 2 were light ball, thick club, metal powder
-		if (item === 'lightball' && speciesName === 'Pikachu' && this.battle.gen !== 4) {
+		if (held.includes('lightball' as ID) && speciesName === 'Pikachu' && this.battle.gen !== 4) {
 			if (this.battle.gen > 4) stats.atk *= 2;
 			stats.spa *= 2;
 		}
 
-		if (item === 'thickclub') {
+		if (held.includes('thickclub' as ID)) {
 			if (speciesName === 'Marowak' || speciesName === 'Cubone') {
 				stats.atk *= 2;
 			}
 		}
 
 		if (speciesName === 'Ditto' && !(clientPokemon && 'transform' in clientPokemon.volatiles)) {
-			if (item === 'quickpowder') {
+			if (held.includes('quickpowder' as ID)) {
 				speedModifiers.push(2);
 			}
-			if (item === 'metalpowder') {
+			if (held.includes('metalpowder' as ID)) {
 				if (this.battle.gen === 2) {
 					stats.def = Math.floor(stats.def * 1.5);
 					stats.spd = Math.floor(stats.spd * 1.5);
@@ -1430,11 +1438,11 @@ export class BattleTooltips {
 			for (const statName of ['atk', 'spa'] as const) stats[statName] = Math.floor(stats[statName] * burningSoul);
 		}
 		if (fanAbilities.includes('chlorophyll' as ID)) {
-			const sun = ['sunnyday', 'desolateland'].includes(weather) && item !== 'utilityumbrella';
+			const sun = ['sunnyday', 'desolateland'].includes(weather) && !held.includes('utilityumbrella' as ID);
 			stats.spe = Math.floor(stats.spe * (sun ? 1.5 : 1.1));
 		}
 
-		if (item === 'choiceband' && !clientPokemon?.volatiles['dynamax']) {
+		if (held.includes('choiceband' as ID) && !clientPokemon?.volatiles['dynamax']) {
 			stats.atk = Math.floor(stats.atk * 1.5);
 		}
 		if (ability === 'purepower' || ability === 'hugepower') {
@@ -1456,7 +1464,7 @@ export class BattleTooltips {
 			if (ability === 'slushrush' && (weather === 'hail' || weather === 'snowscape')) {
 				speedModifiers.push(2);
 			}
-			if (item !== 'utilityumbrella') {
+			if (!held.includes('utilityumbrella' as ID)) {
 				if (weather === 'sunnyday' || weather === 'desolateland') {
 					if (ability === 'chlorophyll' && this.battle.dex.modid !== 'fangame') {
 						speedModifiers.push(2);
@@ -1495,7 +1503,7 @@ export class BattleTooltips {
 				stats.atk = Math.floor(stats.atk * 0.5);
 				speedModifiers.push(0.5);
 			}
-			if (ability === 'unburden' && clientPokemon.volatiles['itemremoved'] && !item) {
+			if (ability === 'unburden' && clientPokemon.volatiles['itemremoved'] && !held.length) {
 				speedModifiers.push(2);
 			}
 			for (const statName of Dex.statNamesExceptHP) {
@@ -1516,7 +1524,7 @@ export class BattleTooltips {
 				speedModifiers.push(1.5);
 			}
 		}
-		if (item === 'eviolite' && this.battle.dex.species.get(serverPokemon.speciesForme).nfe) {
+		if (held.includes('eviolite' as ID) && this.battle.dex.species.get(serverPokemon.speciesForme).nfe) {
 			stats.def = Math.floor(stats.def * 1.5);
 			stats.spd = Math.floor(stats.spd * 1.5);
 		}
@@ -1531,13 +1539,13 @@ export class BattleTooltips {
 				stats.spa = Math.floor(stats.spa * 1.3333);
 			}
 		}
-		if (item === 'choicespecs' && !clientPokemon?.volatiles['dynamax']) {
+		if (held.includes('choicespecs' as ID) && !clientPokemon?.volatiles['dynamax']) {
 			stats.spa = Math.floor(stats.spa * 1.5);
 		}
-		if (item === 'deepseatooth' && species === 'Clamperl') {
+		if (held.includes('deepseatooth' as ID) && species === 'Clamperl') {
 			stats.spa *= 2;
 		}
-		if (item === 'souldew' && this.battle.gen <= 6 && (species === 'Latios' || species === 'Latias')) {
+		if (held.includes('souldew' as ID) && this.battle.gen <= 6 && (species === 'Latios' || species === 'Latias')) {
 			stats.spa = Math.floor(stats.spa * 1.5);
 			stats.spd = Math.floor(stats.spd * 1.5);
 		}
@@ -1555,16 +1563,16 @@ export class BattleTooltips {
 				}
 			}
 		}
-		if (item === 'assaultvest') {
+		if (held.includes('assaultvest' as ID)) {
 			stats.spd = Math.floor(stats.spd * 1.5);
 		}
-		if (item === 'deepseascale' && species === 'Clamperl') {
+		if (held.includes('deepseascale' as ID) && species === 'Clamperl') {
 			stats.spd *= 2;
 		}
-		if (item === 'choicescarf' && !clientPokemon?.volatiles['dynamax']) {
+		if (held.includes('choicescarf' as ID) && !clientPokemon?.volatiles['dynamax']) {
 			speedModifiers.push(1.5);
 		}
-		if (item === 'ironball' || speedHalvingEVItems.includes(item)) {
+		if (held.includes('ironball' as ID) || held.some(id => speedHalvingEVItems.includes(id))) {
 			speedModifiers.push(0.5);
 		}
 		if (ability === 'furcoat') {
@@ -1628,7 +1636,7 @@ export class BattleTooltips {
 				}
 				if (weather === 'sunnyday' || weather === 'desolateland') stats.spa = Math.floor(stats.spa * 1.5);
 			}
-			if (item !== 'utilityumbrella' && ability === 'ridethesun' &&
+			if (!held.includes('utilityumbrella' as ID) && ability === 'ridethesun' &&
 				(weather === 'sunnyday' || weather === 'desolateland')) {
 				speedModifiers.push(2);
 			}
@@ -1639,7 +1647,8 @@ export class BattleTooltips {
 				stats.spa = Math.floor(stats.spa * 1.5);
 				stats.spd = Math.floor(stats.spd * 1.5);
 			}
-			if (item === 'eviolite' && this.battle.dex.species.get(serverPokemon.speciesForme).id === 'pichuspikyeared') {
+			const isSpikyPichu = this.battle.dex.species.get(serverPokemon.speciesForme).id === 'pichuspikyeared';
+			if (held.includes('eviolite' as ID) && isSpikyPichu) {
 				stats.def = Math.floor(stats.def * 1.5);
 				stats.spd = Math.floor(stats.spd * 1.5);
 			}
@@ -2954,6 +2963,7 @@ export class BattleTooltips {
 
 		// Item
 		value = this.getItemBoost(move, value, moveType);
+		if (serverPokemon.item2) value = this.getItemBoost(move, value, moveType, serverPokemon.item2);
 
 		// Terastal base power floor
 		if (
@@ -3129,8 +3139,8 @@ export class BattleTooltips {
 		'Struggle',
 		'Water Pledge',
 	];
-	getItemBoost(move: Dex.Move, value: ModifiableValue, moveType: Dex.TypeName) {
-		let item = this.battle.dex.items.get(value.serverPokemon.item);
+	getItemBoost(move: Dex.Move, value: ModifiableValue, moveType: Dex.TypeName, itemId = value.serverPokemon.item) {
+		let item = this.battle.dex.items.get(itemId);
 		let itemName = item.name;
 		let moveName = move.name;
 		let species = this.battle.dex.species.get(value.serverPokemon.speciesForme);
@@ -3140,25 +3150,25 @@ export class BattleTooltips {
 
 		// Plates
 		if (item.onPlate === moveType && !item.zMove) {
-			value.itemModify(1.2);
+			value.itemModify(1.2, itemName);
 			return value;
 		}
 
 		// Incenses
 		if (BattleTooltips.incenseTypes[item.name] === moveType) {
-			value.itemModify(1.2);
+			value.itemModify(1.2, itemName);
 			return value;
 		}
 
 		// Type-enhancing items
 		if (BattleTooltips.itemTypes[item.name] === moveType) {
-			value.itemModify(this.battle.gen < 4 ? 1.1 : 1.2);
+			value.itemModify(this.battle.gen < 4 ? 1.1 : 1.2, itemName);
 			return value;
 		}
 
 		// Light ball is a base power modifier in gen 4 only
 		if (item.name === 'Light Ball' && this.battle.gen === 4 && speciesName === 'Pikachu') {
-			value.itemModify(2);
+			value.itemModify(2, itemName);
 			return value;
 		}
 
@@ -3166,7 +3176,7 @@ export class BattleTooltips {
 		if (item.name === 'Soul Dew' && this.battle.gen < 7) return value;
 		if (BattleTooltips.orbUsers[speciesName]?.includes(item.name) &&
 			BattleTooltips.orbTypes[item.name]?.includes(moveType)) {
-			value.itemModify(1.2);
+			value.itemModify(1.2, itemName);
 			return value;
 		}
 		if (speciesName === 'Ogerpon') {
@@ -3176,7 +3186,7 @@ export class BattleTooltips {
 				(speciesForme.startsWith('Ogerpon-Hearthflame') && itemName === 'Hearthflame Mask') ||
 				(speciesForme.startsWith('Ogerpon-Cornerstone') && itemName === 'Cornerstone Mask')
 			) {
-				value.itemModify(1.2);
+				value.itemModify(1.2, itemName);
 				return value;
 			}
 		}
@@ -3184,14 +3194,14 @@ export class BattleTooltips {
 		// Gems
 		if (BattleTooltips.noGemMoves.includes(moveName)) return value;
 		if (itemName === moveType + ' Gem') {
-			value.itemModify(this.battle.gen < 6 ? 1.5 : 1.3);
+			value.itemModify(this.battle.gen < 6 ? 1.5 : 1.3, itemName);
 			return value;
 		}
 
 		if (itemName === 'Muscle Band' && move.category === 'Physical' ||
 			itemName === 'Wise Glasses' && move.category === 'Special' ||
 			itemName === 'Punching Glove' && move.flags['punch']) {
-			value.itemModify(1.1);
+			value.itemModify(1.1, itemName);
 		}
 
 		return value;

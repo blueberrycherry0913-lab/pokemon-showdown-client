@@ -95,6 +95,10 @@ export class Pokemon implements PokemonDetails, PokemonHealth {
 	baseAbility = '';
 	item = '';
 	itemEffect = '';
+	/** fan game Two Held Items: the older of two held items (`item` is the last-acquired one) */
+	item2 = '';
+	/** what `item` was before the latest -item message, in case that one turns out to be still held */
+	replacedItem = '';
 	prevItem = '';
 	prevItemEffect = '';
 	nature: Dex.NatureName | undefined = undefined;
@@ -804,6 +808,7 @@ export class Side {
 		const poke = new Pokemon(data, this);
 		if (oldPokemon) {
 			poke.item = oldPokemon.item;
+			poke.item2 = oldPokemon.item2;
 			poke.baseAbility = oldPokemon.baseAbility;
 			poke.teraType = oldPokemon.teraType;
 		}
@@ -1075,6 +1080,8 @@ export interface ServerPokemon extends PokemonDetails, PokemonHealth {
 	ability?: string;
 	/** currently an ID, will revise to name */
 	item: string;
+	/** second held item (fan game Two Held Items), only sent while two are held */
+	item2?: string;
 	/** currently an ID, will revise to name */
 	pokeball: string;
 	/** always the Tera Type of the Pokemon, regardless of whether it is terastallized or not */
@@ -2481,6 +2488,7 @@ export class Battle {
 					throw new Error('No Pokemon in -item message');
 				}
 			}
+			poke.replacedItem = poke.item;
 			poke.item = item.name;
 			poke.itemEffect = '';
 			poke.removeVolatile('airballoon' as ID);
@@ -2509,7 +2517,12 @@ export class Battle {
 				case 'thief':
 				case 'covet':
 					// simulate the removal of the item from the ofpoke
-					ofpoke!.item = '';
+					if (ofpoke!.item2 && toID(ofpoke!.item2) === item.id && toID(ofpoke!.item) !== item.id) {
+						ofpoke!.item2 = '';
+					} else if (toID(ofpoke!.item) === item.id) {
+						ofpoke!.item = ofpoke!.item2;
+						ofpoke!.item2 = '';
+					}
 					ofpoke!.itemEffect = '';
 					ofpoke!.prevItem = item.name;
 					ofpoke!.prevItemEffect = 'stolen';
@@ -2544,12 +2557,23 @@ export class Battle {
 			this.log(args, kwArgs);
 			break;
 		}
+		case '-hold2': {
+			// fan game Two Held Items: the item held before the latest -item message is still held
+			const poke = this.getPokemon(args[1]);
+			if (poke) poke.item2 = poke.replacedItem;
+			break;
+		}
 		case '-enditem': {
 			let poke = this.getPokemon(args[1])!;
 			let item = Dex.items.get(args[2]);
 			let effect = Dex.getEffect(kwArgs.from);
 			if (this.gen > 4 || effect.id !== 'knockoff') {
-				poke.item = '';
+				if (poke.item2 && toID(poke.item2) === item.id && toID(poke.item) !== item.id) {
+					poke.item2 = '';
+				} else {
+					poke.item = poke.item2;
+					poke.item2 = '';
+				}
 				poke.itemEffect = '';
 				poke.prevItem = item.name;
 				poke.prevItemEffect = '';

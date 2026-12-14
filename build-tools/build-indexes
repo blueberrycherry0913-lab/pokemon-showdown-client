@@ -74,6 +74,13 @@ const FANGAME_ONLY_MOVES = {};
 		FANGAME_ONLY_MOVES[id] = entry;
 		Dex.data.Moves[id] = entry;
 	}
+	// moves the fangame mod teaches to existing species (Hitmonchan's Punching moves)
+	for (const id of ['hitmonchan']) {
+		for (const table of [Dex.data.Learnsets, Dex.mod('champions').data.Learnsets]) {
+			const learnset = table[id]?.learnset;
+			if (learnset) Object.assign(learnset, { ...fangameData.Learnsets[id].learnset, ...learnset });
+		}
+	}
 	// renamed moves: whoever learned the old one learns the new one instead (matches the mod's scripts.ts)
 	const renamed = [['poisonfang', 'venomousfang'], ['psychicfangs', 'psykerfang'], ['steelbeam', 'alloybeam']];
 	for (const table of [Dex.data.Learnsets, Dex.mod('champions').data.Learnsets]) {

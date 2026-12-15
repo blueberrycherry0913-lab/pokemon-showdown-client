@@ -2824,6 +2824,10 @@ export class BattleTooltips {
 		}
 		if (move.flags['punch']) {
 			value.abilityModify(1.2, 'Iron Fist');
+			value.abilityModify(1.2, 'Boxer'); // fan game
+		}
+		if (move.flags['piercing' as keyof typeof move.flags] && move.flags['contact']) {
+			value.abilityModify(1.25, 'Skewer'); // fan game
 		}
 		if (move.flags['pulse']) {
 			value.abilityModify(1.5, "Mega Launcher");

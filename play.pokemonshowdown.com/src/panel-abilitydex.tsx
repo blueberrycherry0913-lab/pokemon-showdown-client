@@ -2,7 +2,8 @@
  * Pokedex Panel (fan game, 12/05/26; started as the "Ability-Dex")
  *
  * A right-side panel for the Pokemon selected in the teambuilder: animated sprite,
- * base stats (with a Comparison toggle against the official stats) and every ability.
+ * base stats (with a Comparison toggle against the official stats), and tabs for every ability and every move it
+ * learns. Abilities and moves each have their own page.
  * In the fan game, Pokemon can have many abilities active at once, so the
  * teambuilder shows them here instead of making you pick one.
  *
@@ -16,6 +17,7 @@
 import { PS, PSRoom, type RoomID, type RoomOptions } from "./client-main";
 import { PSIcon, PSPanelWrapper, PSRoomPanel } from "./panels";
 import { Dex, toID, type ID, type ModdedDex } from "./battle-dex";
+import { DexSearch } from "./battle-dex-search";
 import { FANGAME_HIDDEN_TYPES, FANGAME_TYPES } from "./battle-dex-data";
 
 export class AbilityDexRoom extends PSRoom {
@@ -33,6 +35,12 @@ export class AbilityDexRoom extends PSRoom {
 	mod = '';
 	/** the ability whose page is open (clicked on the Pokemon's page); '' = the Pokemon's page */
 	ability = '';
+	/** which list the Pokemon's page shows */
+	listTab: 'abilities' | 'moves' = 'abilities';
+	/** the move whose page is open (clicked in the Moves list); '' = none */
+	move = '';
+	/** text typed in the Moves list's filter box */
+	moveFilter = '';
 	// eslint-disable-next-line no-useless-constructor
 	constructor(options: RoomOptions) {
 		super(options);
@@ -52,6 +60,8 @@ export class AbilityDexRoom extends PSRoom {
 		room.species = species;
 		room.mod = dex.modid || '';
 		room.ability = '';
+		room.move = '';
+		room.moveFilter = '';
 		if (PS.leftPanelWidth && PS.rightPanel !== room) {
 			PS.rightPanel = room;
 			PS.update();
@@ -70,6 +80,7 @@ export class AbilityDexRoom extends PSRoom {
 		if (species) room.species = species;
 		if (mod) room.mod = mod;
 		room.ability = ability;
+		room.move = '';
 		room.update(null);
 	}
 }
@@ -128,6 +139,8 @@ function signed(n: number) {
 
 /** The teambuilder's type icon (the rounded Pokemon HOME / Sword & Shield style one), `scale` times larger */
 function typeIcon(type: string, scale: number) {
+	// Typeless moves (the Dances and Auras) have no icon to show
+	if (type === '???') return <em style={`font-size:${Math.round(10 * scale)}pt;opacity:0.8`}>Typeless</em>;
 	return <span style={`display:flex;align-items:center;height:18px;zoom:${scale}`}>
 		<PSIcon type={type} new />
 	</span>;
@@ -245,6 +258,81 @@ function abilityUsers(dex: ModdedDex, abilityName: string) {
 	return users.sort((a, b) => a.num - b.num);
 }
 
+/** the format whose learnsets the Pokedex lists (the fan game's only team format) */
+const DEX_FORMAT = 'gen9testingstandard' as ID;
+
+/** every move `species` can learn, by name */
+function learnableMoves(species: Dex.Species) {
+	const search = new DexSearch('move', DEX_FORMAT, species.id);
+	search.find('');
+	const dex = Dex.mod('fangame' as ID);
+	const moves: Dex.Move[] = [];
+	const seen: { [id: string]: true } = {};
+	for (const row of search.results || []) {
+		if (row[0] !== 'move' || seen[row[1]]) continue;
+		seen[row[1]] = true;
+		const move = dex.moves.get(row[1]);
+		if (move.exists) moves.push(move);
+	}
+	return moves.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+const learnerCache: { [moveid: string]: Dex.Species[] } = {};
+/** every Pokemon that can learn `move`, in Pokedex order */
+function moveLearners(move: Dex.Move) {
+	if (learnerCache[move.id]) return learnerCache[move.id];
+	const search = new DexSearch('move', DEX_FORMAT).typedSearch!;
+	const dex = Dex.mod('fangame' as ID);
+	const learners: Dex.Species[] = [];
+	const seen: { [id: string]: true } = {};
+	for (const id in window.BattlePokedex) {
+		const species = dex.species.get(id);
+		if (!species.exists || seen[species.id] || species.battleOnly || species.forme === 'Gmax') continue;
+		if (['CAP', 'Custom', 'Gigantamax', 'LGPE'].includes(species.isNonstandard || '')) continue;
+		seen[species.id] = true;
+		if (search.learns(species.id, move.id)) learners.push(species);
+	}
+	learners.sort((a, b) => a.num - b.num);
+	// the data is still loading if nobody learns anything; don't remember that
+	if (learners.length) learnerCache[move.id] = learners;
+	return learners;
+}
+
+/** the numbers shown for a move, the same way the teambuilder's move list shows them */
+function moveNumbers(move: Dex.Move) {
+	let pp = move.pp > 20 ? 20 : move.pp;
+	if (!move.noPPBoosts) pp = (pp / 5 + 1) * 4;
+	return {
+		power: move.category === 'Status' ? '\u2014' : `${move.basePower || '\u2014'}`,
+		accuracy: move.accuracy && move.accuracy !== true ? `${move.accuracy}%` : '\u2014',
+		pp: `${pp}`,
+		priority: move.priority > 0 ? `+${move.priority}` : `${move.priority}`,
+	};
+}
+
+const TARGET_NAMES: { [target: string]: string } = {
+	normal: 'One adjacent Pok\u00e9mon', any: 'Any Pok\u00e9mon', adjacentFoe: 'One adjacent foe',
+	allAdjacentFoes: 'Both adjacent foes', allAdjacent: 'Every adjacent Pok\u00e9mon', randomNormal: 'A random adjacent foe',
+	self: 'The user', adjacentAlly: 'An adjacent ally', adjacentAllyOrSelf: 'The user or an ally',
+	allies: 'The user and its allies', allySide: 'The user\u2019s side', foeSide: 'The foe\u2019s side',
+	allyTeam: 'The user\u2019s team', all: 'The whole field', scripted: 'The last attacker',
+};
+
+/** category badge(s) of a move; Adaptive moves aren't Physical or Special until they're used */
+function categoryIcon(move: Dex.Move) {
+	if ((move.flags as { adaptive?: 1 }).adaptive) {
+		return <strong style="font-size:10pt;border:1px solid #8e44ad;border-radius:4px;padding:0 4px">Adaptive</strong>;
+	}
+	return <img
+		src={`${Dex.resourcePrefix}sprites/categories/${move.category}.png`} alt={move.category} title={move.category}
+		width={32} height={14} class="pixelated"
+	/>;
+}
+
+function subcategoryIcons(move: Dex.Move) {
+	return <span dangerouslySetInnerHTML={{ __html: Dex.getSubcategoryIcons(move) }}></span>;
+}
+
 class AbilityDexPanel extends PSRoomPanel<AbilityDexRoom> {
 	static readonly id = 'abilitydex';
 	static readonly routes = ['abilitydex'];
@@ -306,14 +394,141 @@ class AbilityDexPanel extends PSRoomPanel<AbilityDexRoom> {
 				{this.renderStats(shown)}
 				{this.renderMatchups(shown, species)}
 			</div>
-			<p class="ability-dex-count" style="font-size:16pt;font-weight:bold">
-				{rows.length} {rows.length === 1 ? 'Ability' : 'Abilities'}
-			</p>
-			{rows.length ?
+			<div style="display:flex;gap:4px;border-bottom:1px solid #888;margin-bottom:12px">
+				<button data-list="abilities" style={tabStyle(room.listTab === 'abilities')} onClick={this.switchList}>
+					{rows.length} {rows.length === 1 ? 'Ability' : 'Abilities'}
+				</button>
+				<button data-list="moves" style={tabStyle(room.listTab === 'moves')} onClick={this.switchList}>
+					Moves
+				</button>
+			</div>
+			{room.listTab === 'moves' ? this.renderMoveList(species) : rows.length ?
 				<ul class="ability-dex-list" style={LIST_STYLE}>{rows}</ul> :
 				<p class="ability-dex-empty">No abilities.</p>}
 		</>;
 	}
+
+	/** every move the Pokemon learns, with its whole description */
+	renderMoveList(species: Dex.Species) {
+		const dex = Dex.mod('fangame' as ID);
+		const filter = toID(this.props.room.moveFilter);
+		const all = learnableMoves(species);
+		const moves = all.filter(move => !filter || move.id.includes(filter) || toID(move.type) === filter ||
+			toID(move.category) === filter);
+		return <>
+			<input
+				type="search" class="textbox" placeholder="Filter by name, type or category" value={this.props.room.moveFilter}
+				onInput={this.filterMoves} style="width:100%;max-width:340px;margin-bottom:10px"
+			/>
+			<span style="margin-left:10px;opacity:0.7">{moves.length} of {all.length} moves</span>
+			<ul class="ability-dex-list" style="list-style:none;margin:0;padding:0">
+				{moves.map(move => {
+					const numbers = moveNumbers(move);
+					const text = dex.text.get(move);
+					return <li
+						key={move.id} data-move={move.id} onClick={this.openMove} title="Open this move's page"
+						style={CARD_STYLE + ';cursor:pointer;margin-bottom:8px;padding:8px 14px'}
+					>
+						<div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px">
+							<strong style="font-size:15pt;min-width:170px">{move.name}</strong>
+							{typeIcon(move.type, 1.2)}
+							{categoryIcon(move)}
+							<span>Power <strong>{numbers.power}</strong></span>
+							<span>Accuracy <strong>{numbers.accuracy}</strong></span>
+							<span>PP <strong>{numbers.pp}</strong></span>
+							{!!move.priority && <span>Priority <strong>{numbers.priority}</strong></span>}
+							{subcategoryIcons(move)}
+						</div>
+						<div style="font-size:12pt;line-height:1.35;margin-top:4px">
+							{text.desc || text.shortDesc || 'No description.'}
+						</div>
+					</li>;
+				})}
+			</ul>
+		</>;
+	}
+
+	/** a move's own page: its numbers, the whole description, and who else learns it */
+	renderMovePage() {
+		const room = this.props.room;
+		const dex = Dex.mod('fangame' as ID);
+		const move = dex.moves.get(room.move);
+		const text = dex.text.get(move);
+		const from = dex.species.get(room.species);
+		const numbers = moveNumbers(move);
+		const learners = moveLearners(move);
+		const fact = (label: string, value: preact.ComponentChildren) => <div>
+			<div style="font-size:11pt;opacity:0.7">{label}</div>
+			<div style="font-size:15pt;font-weight:bold;min-height:22px">{value}</div>
+		</div>;
+		const tags = Dex.getSubcategoryIcons(move).match(/title="[^"]*"/g)?.map(tag => tag.slice(7, -1)) || [];
+		return <>
+			<h2 style="font-size:24pt;display:flex;align-items:center;gap:14px">
+				<button
+					class="button" onClick={this.closeMove} title={`Back to ${from.name}`}
+					style="font-size:14pt;padding:4px 12px"
+				>
+					<i class="fa fa-arrow-left" aria-hidden></i>
+				</button>
+				<span>{move.name}</span>
+				{typeIcon(move.type, 1.8)}
+			</h2>
+			<section
+				style={BOX_STYLE + ';margin-bottom:14px;display:grid;gap:12px;' +
+					'grid-template-columns:repeat(auto-fill,minmax(120px,1fr))'}
+			>
+				{fact('Category', categoryIcon(move))}
+				{fact('Power', numbers.power)}
+				{fact('Accuracy', numbers.accuracy)}
+				{fact('PP', numbers.pp)}
+				{fact('Priority', numbers.priority)}
+				{fact('Target', TARGET_NAMES[move.target] || move.target)}
+			</section>
+			<section style={BOX_STYLE + ';margin-bottom:14px'}>
+				<h3 style="margin:0 0 8px;font-size:15pt">Description</h3>
+				<p style="margin:0;font-size:14pt;line-height:1.4">{text.desc || text.shortDesc || 'No description yet.'}</p>
+			</section>
+			{!!tags.length && <section style={BOX_STYLE + ';margin-bottom:14px'}>
+				<h3 style="margin:0 0 8px;font-size:15pt">Sub-categories</h3>
+				<p style="margin:0;font-size:13pt">{subcategoryIcons(move)} {tags.join(', ')}</p>
+			</section>}
+			<section style={BOX_STYLE + ';margin-bottom:14px'}>
+				<h3 style="margin:0 0 8px;font-size:15pt">Learned by {learners.length} Pok&eacute;mon</h3>
+				<div
+					class="ability-dex-users"
+					style={'max-height:320px;overflow-y:auto;display:grid;gap:4px 10px;' +
+						'grid-template-columns:repeat(auto-fill,minmax(170px,1fr))'}
+				>
+					{learners.map(species => <button
+						key={species.id} data-species={species.name} onClick={this.openSpecies}
+						title={`Open ${species.name}`} style={USER_STYLE}
+					>
+						<PSIcon pokemon={species.name} /> {species.name}
+					</button>)}
+				</div>
+			</section>
+		</>;
+	}
+
+	switchList = (ev: Event) => {
+		this.props.room.listTab = (ev.currentTarget as HTMLElement).getAttribute('data-list') as 'abilities' | 'moves';
+		this.props.room.update(null);
+	};
+
+	filterMoves = (ev: Event) => {
+		this.props.room.moveFilter = (ev.currentTarget as HTMLInputElement).value;
+		this.props.room.update(null);
+	};
+
+	openMove = (ev: Event) => {
+		this.props.room.move = (ev.currentTarget as HTMLElement).getAttribute('data-move') || '';
+		this.props.room.update(null);
+	};
+
+	closeMove = () => {
+		this.props.room.move = '';
+		this.props.room.update(null);
+	};
 
 	renderSprite(species: Dex.Species) {
 		// the same sprite the rest of the client uses: animated 2D (BW-style) when available
@@ -379,6 +594,8 @@ class AbilityDexPanel extends PSRoomPanel<AbilityDexRoom> {
 	openSpecies = (ev: Event) => {
 		this.props.room.species = (ev.currentTarget as HTMLElement).getAttribute('data-species') || '';
 		this.props.room.ability = '';
+		this.props.room.move = '';
+		this.props.room.moveFilter = '';
 		this.props.room.update(null);
 	};
 
@@ -532,7 +749,7 @@ class AbilityDexPanel extends PSRoomPanel<AbilityDexRoom> {
 				{room.canonChart ? 'Canon' : 'Fan game'}
 			</button>
 			<h1>Pok&eacute;dex</h1>
-			{room.ability ? this.renderAbilityPage() : this.renderAbilities()}
+			{room.ability ? this.renderAbilityPage() : room.move ? this.renderMovePage() : this.renderAbilities()}
 		</div></PSPanelWrapper>;
 	}
 }

@@ -838,6 +838,10 @@ abstract class BattleTypedSearch<T extends SearchType> {
 		}
 		// if (!searchType || !this.set) return;
 	}
+	/** Fan game Pokedex: can this species learn this move in the search's format? */
+	learns(speciesid: ID, moveid: ID) {
+		return this.canLearn(speciesid, moveid);
+	}
 	getResults(filters?: SearchFilter[] | null, sortCol?: string | null, reverseSort?: boolean): SearchRow[] {
 		if (sortCol === 'type') {
 			return [this.sortRow!, ...BattleTypeSearch.prototype.getDefaultResults.call(this, reverseSort)];

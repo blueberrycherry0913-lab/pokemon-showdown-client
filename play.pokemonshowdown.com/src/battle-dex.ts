@@ -481,6 +481,10 @@ const FANGAME_SUBCATEGORIES: [string, string, string, string][] = [
 	['wind', 'Wind', '#5d8a99', '<path fill="none" d="M2 5h8q2.500 0 1.500-2.500M2 8h11M2 11h6q2.500 0 1.500 2"/>'],
 	// two turning arrows
 	['dance', 'Dance', '#d35400', '<path fill="none" d="M4 6a4 4 0 017-2.500M11 1v3H8M12 8a4 4 0 01-7 2.500M5 13v-3h3"/>'],
+	// two arrows: whichever stat is higher
+	['adaptive', 'Adaptive (higher Atk or SpA)', '#8e44ad', '<path fill="none" d="M5 12V2.500L2.500 5M5 2.500L7.500 5M11 2v9.500L8.500 9M11 11.500L13.500 9"/>'],
+	['aura', 'Aura', '#2e86c1', '<circle cx="8" cy="7" r="2" stroke="none"/><circle cx="8" cy="7" r="5" fill="none"/>'],
+	['emotion', 'Emotion', '#cb4335', '<path stroke="none" d="M8 12L3 7Q1.500 4.500 3.500 3Q6 1.500 8 4.500Q10 1.500 12.500 3Q14.500 4.500 13 7z"/>'],
 	['heal', 'Healing', '#229954', '<path stroke="none" d="M6.500 2.500h3v3h3v3h-3v3h-3v-3h-3v-3h3z"/>'],
 	// three hits
 	['multihit', 'Multi-Hit', '#717d7e', '<circle cx="4" cy="9.500" r="1.7" stroke="none"/><circle cx="8" cy="4.500" r="1.7" stroke="none"/><circle cx="12" cy="9.500" r="1.7" stroke="none"/>'],

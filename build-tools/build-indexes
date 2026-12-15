@@ -82,7 +82,9 @@ const FANGAME_ONLY_MOVES = {};
 		}
 	}
 	// renamed moves: whoever learned the old one learns the new one instead (matches the mod's scripts.ts)
-	const renamed = [['poisonfang', 'venomousfang'], ['psychicfangs', 'psykerfang'], ['steelbeam', 'alloybeam']];
+	const renamed = [['poisonfang', 'venomousfang'], ['psychicfangs', 'psykerfang'], ['steelbeam', 'alloybeam'],
+		['irondefense', 'shieldsdance'], ['bulkup', 'powerdance'], ['dragondance', 'viciousdance'], ['nastyplot', 'channelaura'],
+		['amnesia', 'reinforceaura'], ['calmmind', 'balancedaura']];
 	for (const table of [Dex.data.Learnsets, Dex.mod('champions').data.Learnsets]) {
 		for (const id in table) {
 			const learnset = table[id].learnset;

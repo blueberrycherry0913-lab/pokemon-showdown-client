@@ -837,7 +837,8 @@ export class BattleTooltips {
 		text += `<h2>${moveName}<br />`;
 
 		text += Dex.getTypeIcon(moveType);
-		text += ` ${Dex.getCategoryIcon(category)}</h2>`;
+		const subcategories = this.battle.dex.modid === 'fangame' ? Dex.getSubcategoryIcons(move) : '';
+		text += ` ${Dex.getCategoryIcon(category)} ${subcategories}</h2>`;
 
 		// Check if there are more than one active Pokémon to check for multiple possible BPs.
 		let showingMultipleBasePowers = false;

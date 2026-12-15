@@ -459,6 +459,33 @@ export interface TeambuilderSpriteData {
 	pixelated?: boolean;
 }
 
+/** [move flag, name, badge colour, 16x14 glyph] */
+const FANGAME_SUBCATEGORIES: [string, string, string, string][] = [
+	// a burst where two things touch
+	['contact', 'Contact', '#8a6d3b', '<path stroke="none" d="M8 1.5l1.4 3.6 3.6-1.4-1.4 3.3 2.9 1.6-3.6.8.4 3.1L8 10.400l-3.300 2.1.4-3.100-3.600-.8 2.900-1.600-1.400-3.300 3.6 1.4z"/>'],
+	// a fist
+	['punch', 'Punching', '#c0392b', '<path stroke="none" d="M4 5a1.3 1.3 0 012.6 0V4a1.3 1.3 0 012.6 0v.3a1.3 1.3 0 012.6 0V9q0 2-2 2v1.5H6V11Q3.5 10 3 7.5q0-1.500 1-1.300z"/>'],
+	// fangs, top and bottom
+	['bite', 'Biting', '#6c3483', '<path stroke="none" d="M2.500 2.500h11L11.500 7 10 3.800 8 6 6 3.800 4.500 7zM2.500 11.500h11L11.500 8 10 10.200 8 8.500 6 10.200 4.500 8z"/>'],
+	// a slash
+	['slicing', 'Slicing', '#117a65', '<path stroke="none" d="M13.500 1.500Q11 8 3 12.500Q7.500 6 13.500 1.500z"/><path fill="none" d="M9 12l3-3"/>'],
+	// a cannon on its wheel
+	['cannon', 'Cannon', '#34495e', '<path stroke="none" d="M3 6.500l8.500-4 1.800 3.500-8.500 4z"/><circle cx="6" cy="10.500" r="2"/>'],
+	// an arrow through a wall
+	['piercing', 'Piercing', '#b9770e', '<path fill="none" d="M2 7h11M10 4l3 3-3 3M7 2v2.500M7 9.500V12"/>'],
+	// a ball in flight
+	['projectile', 'Projectile', '#2471a3', '<circle cx="11" cy="7" r="2.6" stroke="none"/><path fill="none" d="M2.500 4.500h4M2 7h4.500M2.500 9.500h4"/>'],
+	// down to the ground
+	['grounded', 'Grounded', '#7e5109', '<path fill="none" d="M8 2v6.500M5 6l3 3 3-3M3 12h10"/>'],
+	['sound', 'Sound', '#a93279', '<path stroke="none" d="M3 5h2l3-2.500v9L5 9H3z"/><path fill="none" d="M10 5q1.500 2 0 4M12 3.500q2.800 3.500 0 7"/>'],
+	['wind', 'Wind', '#5d8a99', '<path fill="none" d="M2 5h8q2.500 0 1.500-2.500M2 8h11M2 11h6q2.500 0 1.500 2"/>'],
+	// two turning arrows
+	['dance', 'Dance', '#d35400', '<path fill="none" d="M4 6a4 4 0 017-2.500M11 1v3H8M12 8a4 4 0 01-7 2.500M5 13v-3h3"/>'],
+	['heal', 'Healing', '#229954', '<path stroke="none" d="M6.500 2.500h3v3h3v3h-3v3h-3v-3h-3v-3h3z"/>'],
+	// three hits
+	['multihit', 'Multi-Hit', '#717d7e', '<circle cx="4" cy="9.500" r="1.7" stroke="none"/><circle cx="8" cy="4.500" r="1.7" stroke="none"/><circle cx="12" cy="9.500" r="1.7" stroke="none"/>'],
+];
+
 export const Dex = new class implements ModdedDex {
 	readonly Ability = Ability;
 	readonly Item = Item;
@@ -1265,6 +1292,24 @@ export const Dex = new class implements ModdedDex {
 		let sanitizedType = type.replace(/\?/g, '%3f');
 		const alt = BattleLog.escapeHTML(TL.type[type] || type);
 		return `<img src="${typeIconSrc(sanitizedType)}" alt="${alt}" height="14" width="32" class="pixelated${b ? ' b' : ''}" />`;
+	}
+
+	/**
+	 * Fan game: small badges for a move's sub-categories (design sheet "Moves"): what abilities and states look for.
+	 * `move` should come from the fan game's dex. Hovering a badge names it.
+	 */
+	getSubcategoryIcons(move: { flags: object, multihit?: unknown }) {
+		const flags = move.flags as { [flag: string]: unknown };
+		let buf = '';
+		for (const [flag, name, color, glyph] of FANGAME_SUBCATEGORIES) {
+			if (flag === 'multihit' ? !move.multihit : !flags[flag]) continue;
+			const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 14">` +
+				`<rect width="16" height="14" rx="3" fill="${color}"/>` +
+				`<g fill="#fff" stroke="#fff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">${glyph}</g></svg>`;
+			buf += `<img src="data:image/svg+xml,${encodeURIComponent(svg)}" alt="${name}" title="${name}" ` +
+				`width="16" height="14" style="vertical-align:middle;margin-right:2px" />`;
+		}
+		return buf;
 	}
 
 	getCategoryIcon(category: string | null) {

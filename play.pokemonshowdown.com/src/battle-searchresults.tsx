@@ -280,7 +280,8 @@ export class PSSearchResults extends preact.Component<{
 			`<span class="col widelabelcol"><em>Accuracy</em><br />` +
 			`${move.accuracy && move.accuracy !== true ? `${move.accuracy}%` : '&mdash;'}</span>` +
 			`<span class="col pplabelcol"><em>PP</em><br />${pp}</span>` +
-			`<span class="col movedesccol">${escapeHTML(moveText.shortDesc)}</span></a></li>`;
+			`<span class="col movedesccol">${search.dex.modid === 'fangame' ? Dex.getSubcategoryIcons(move) : ''}` +
+			`${escapeHTML(moveText.shortDesc)}</span></a></li>`;
 		return buf;
 	}
 

@@ -216,6 +216,9 @@ export class DexSearch {
 				this.numAbilityCols = this.dex.gen < 5 ? 1 : 2;
 			}
 		}
+		// Fan game: what the result rows SHOW (stats, abilities, move text) comes from the fan game's own data; which
+		// Pokemon / moves are listed still follows the base format above (typedSearch keeps its own dex)
+		if (this.typedSearch?.fangame) this.dex = Dex.mod('fangame' as ID);
 	}
 
 	capitalizeFirst(str: string) {
@@ -693,6 +696,9 @@ abstract class BattleTypedSearch<T extends SearchType> {
 
 	protected readonly sortRow: SearchRow | null = null;
 
+	/** fan game: this search is for a fan game format (its rows show the fan game's data) */
+	fangame = false;
+
 	constructor(searchType: T, format = '' as ID, speciesOrSet: ID | Dex.PokemonSet = '' as ID) {
 		this.searchType = searchType;
 
@@ -700,6 +706,7 @@ abstract class BattleTypedSearch<T extends SearchType> {
 		this.baseIllegalResults = null;
 
 		// Fan game: search/legality follow the base format (Testing Standard -> Champions National Dex)
+		this.fangame = fangameBaseFormat(format) !== format;
 		format = fangameBaseFormat(format);
 		if (format.startsWith('gen')) {
 			const gen = (Number(format.charAt(3)) || 6);
@@ -1375,6 +1382,14 @@ class BattleAbilitySearch extends BattleTypedSearch<'ability'> {
 		const dex = this.dex;
 		let species = dex.species.get(this.species);
 		let abilitySet: SearchRow[] = [['header', TL`Abilities`]];
+
+		if (this.fangame) {
+			// every Pokemon has all of its abilities at once, so list the fan game's full set
+			for (const name of Object.values(Dex.mod('fangame' as ID).species.get(this.species).abilities)) {
+				if (name) abilitySet.push(['ability', toID(name)]);
+			}
+			return abilitySet;
+		}
 
 		if (species.isMega) {
 			abilitySet.unshift(['html', `Will be <strong>${species.abilities['0']}</strong> after Mega Evolving.`]);
